@@ -1,0 +1,50 @@
+@import "tailwindcss";
+
+/* Design tokens — industrial maritime palette (deep navy, neutral surfaces, restrained teal). */
+@theme {
+  --font-sans: "Segoe UI", "IBM Plex Sans", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "Cascadia Mono", "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --color-navy-950: #071829;
+  --color-navy-900: #0b2239;
+  --color-navy-800: #12304d;
+  --color-navy-700: #1c4266;
+  --color-navy-600: #2b5a85;
+  --color-navy-200: #b9c8d8;
+  --color-navy-100: #dfe7f0;
+
+  --color-surface: #f3f5f8;
+  --color-panel: #ffffff;
+  --color-line: #dce3eb;
+  --color-ink: #0f1b2a;
+  --color-muted: #5a6a7c;
+
+  --color-accent-50: #e8f6f4;
+  --color-accent-500: #1a9e93;
+  --color-accent-600: #13857b;
+  --color-accent-700: #0f6b63;
+
+  --color-ok: #1e7f4a;
+  --color-ok-bg: #e6f4ec;
+  --color-warn: #9a6512;
+  --color-warn-bg: #fbf1df;
+  --color-danger: #b3362b;
+  --color-danger-bg: #fbe9e7;
+  --color-neutral-bg: #eef1f5;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  body {
+    @apply bg-surface text-ink font-sans antialiased;
+    font-feature-settings: "tnum" 1;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-accent-500);
+    outline-offset: 2px;
+  }
+}

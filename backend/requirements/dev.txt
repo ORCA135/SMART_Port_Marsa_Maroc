@@ -1,0 +1,7 @@
+-r base.txt
+-r intelligence.txt
+pytest==9.2.0
+httpx==0.29.0
+# Starlette 1.x TestClient prefers httpx2 (silences its httpx deprecation warning)
+httpx2==2.16.2
+ruff==0.17.6

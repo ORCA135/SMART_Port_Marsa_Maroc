@@ -1,0 +1,113 @@
+{
+ "machine": "Windows-11-10.0.26200-SP0",
+ "processor": "Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",
+ "python": "3.14.5",
+ "engines": [
+  {
+   "visits": 30,
+   "horizon_days": 30.0,
+   "events": 1208,
+   "generate_s": 0.015,
+   "validate_s": 0.001,
+   "simulate_s": 0.022,
+   "kpis_s": 0.0006,
+   "verify_s": 0.001,
+   "twin_build_s": 0.005,
+   "twin_state_s": 0.0006,
+   "plan_fifo_s": 0.004,
+   "plan_integrated_s": 12.9,
+   "plan_integrated_status": "OPTIMAL",
+   "plan_integrated_gap": 0.0
+  },
+  {
+   "visits": 100,
+   "horizon_days": 100.0,
+   "events": 4204,
+   "generate_s": 0.01,
+   "validate_s": 0.003,
+   "simulate_s": 0.037,
+   "kpis_s": 0.0009,
+   "verify_s": 0.002,
+   "twin_build_s": 0.017,
+   "twin_state_s": 0.0007,
+   "plan_fifo_s": 0.014,
+   "plan_integrated_s": 30.13,
+   "plan_integrated_status": "TIME_LIMIT",
+   "plan_integrated_gap": 0.105568
+  },
+  {
+   "visits": 300,
+   "horizon_days": 300.0,
+   "events": 12993,
+   "generate_s": 0.038,
+   "validate_s": 0.01,
+   "simulate_s": 0.131,
+   "kpis_s": 0.0029,
+   "verify_s": 0.015,
+   "twin_build_s": 0.22,
+   "twin_state_s": 0.0021
+  },
+  {
+   "visits": 1000,
+   "horizon_days": 365.0,
+   "events": 41848,
+   "generate_s": 0.114,
+   "validate_s": 0.034,
+   "simulate_s": 0.511,
+   "kpis_s": 0.0113,
+   "verify_s": 0.057,
+   "twin_build_s": 1.513,
+   "twin_state_s": 0.0069
+  }
+ ],
+ "api": {
+  "GET /health": {
+   "n": 30,
+   "p50_ms": 5.7,
+   "p95_ms": 6.9,
+   "max_ms": 7.0
+  },
+  "GET /datasets (list)": {
+   "n": 30,
+   "p50_ms": 6.5,
+   "p95_ms": 8.6,
+   "max_ms": 16.5
+  },
+  "GET /vessels?dataset_id (page of 50)": {
+   "n": 30,
+   "p50_ms": 7.2,
+   "p95_ms": 8.4,
+   "max_ms": 10.7
+  },
+  "POST /simulations (30 visits, run+verify+store)": {
+   "n": 30,
+   "p50_ms": 256.2,
+   "p95_ms": 401.5,
+   "max_ms": 463.5
+  },
+  "GET /simulations/{id}": {
+   "n": 30,
+   "p50_ms": 3.3,
+   "p95_ms": 4.1,
+   "max_ms": 5.5
+  },
+  "GET /simulations/{id}/timeseries": {
+   "n": 30,
+   "p50_ms": 16.7,
+   "p95_ms": 36.1,
+   "max_ms": 152.6
+  },
+  "GET /digital-twin/state (cached replay)": {
+   "n": 30,
+   "p50_ms": 3.7,
+   "p95_ms": 5.3,
+   "max_ms": 62.5
+  },
+  "POST /optimizations FIFO": {
+   "n": 30,
+   "p50_ms": 26.5,
+   "p95_ms": 29.6,
+   "max_ms": 137.2
+  }
+ }
+}

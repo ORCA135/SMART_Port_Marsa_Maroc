@@ -1,0 +1,59 @@
+# --- Python ---
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+build/
+dist/
+
+# --- Environment / secrets ---
+.env
+.env.*
+!.env.example
+
+# --- Local databases ---
+*.db
+*.sqlite
+*.sqlite3
+
+# --- Data artefacts (generated, reproducible from seeds) ---
+data/raw/*
+data/processed/*
+data/synthetic/*
+data/models/*
+data/postgres/
+data/*.log
+!data/**/.gitkeep
+
+# --- Node / frontend ---
+node_modules/
+frontend/dist/
+frontend/coverage/
+*.tsbuildinfo
+
+# --- Tooling ---
+.idea/
+.vscode/
+*.log
+.DS_Store
+Thumbs.db
+
+# --- Test / demo run artefacts ---
+frontend/test-results/
+frontend/playwright-report/
+frontend/.vite/
+# model files of e2e / demo / audit runs
+data/*-models/
+# private PostgreSQL clusters (scripts/dev-postgres.ps1 -DataDir)
+pgdata/
+
+# --- Keys and certificates (never commit) ---
+*.pem
+*.key
+*.p12
