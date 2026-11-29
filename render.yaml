@@ -1,10 +1,12 @@
 # Render Blueprint: production deployment of the Smart Port Digital Twin (synthetic data only).
 # Reference: https://render.com/docs/blueprint-spec   Guide: docs/deployment/deployment-guide.md
 #
-# Three resources in one region (Frankfurt, closest to Casablanca):
+# Two resources in one region (Frankfurt, closest to Casablanca):
 #   smartport-db   managed PostgreSQL, private network only (no public IP access)
 #   smartport-api  FastAPI in Docker, ONE instance with a persistent disk for model files
-#   smartport-web  React build served as a static site (CDN)
+# The React frontend is NOT deployed by this Blueprint: it is hosted on Vercel (see
+# frontend/vercel.json), which calls this API cross-origin over HTTPS. CORS_ORIGINS must be the
+# Vercel production URL.
 # Not deployed, on purpose: Redis / Key Value and a background worker. Celery is not
 # implemented: jobs run inside the API process (TASK_MODE=sync).
 #
@@ -49,7 +51,7 @@ services:
       - key: ADMIN_TOKEN
         generateValue: true            # 256-bit random, readable only in the Dashboard
       - key: CORS_ORIGINS
-        sync: false                    # e.g. https://smartport-web.onrender.com
+        sync: false                    # the Vercel production URL, e.g. https://<project>.vercel.app
       - key: MODELS_DIR
         value: /srv/data/models
       - key: TASK_MODE
@@ -64,37 +66,3 @@ services:
         value: "60"
       - key: MAX_TRAINING_EPISODES
         value: "40"
-
-  # ------------------------------------------------------------------ Web (static React build)
-  - type: web
-    name: smartport-web
-    runtime: static
-    rootDir: frontend
-    buildCommand: npm ci && npm run build
-    staticPublishPath: ./dist
-    autoDeployTrigger: "off"
-    envVars:
-      - key: VITE_API_BASE_URL
-        sync: false                    # public, not secret: https://smartport-api.onrender.com/api/v1
-      - key: NODE_VERSION
-        value: "24"
-    routes:
-      - type: rewrite                  # React Router: every unknown path serves the app
-        source: /*
-        destination: /index.html
-    headers:
-      - path: /*
-        name: X-Frame-Options
-        value: DENY
-      - path: /*
-        name: X-Content-Type-Options
-        value: nosniff
-      - path: /*
-        name: Referrer-Policy
-        value: strict-origin-when-cross-origin
-      - path: /*
-        name: Permissions-Policy
-        value: camera=(), microphone=(), geolocation=()
-      - path: /assets/*
-        name: Cache-Control
-        value: public, max-age=31536000, immutable
