@@ -23,8 +23,8 @@ export interface GanttProps {
 const MIN_W = 1000;
 const PX_PER_HOUR = 4; // long horizons scroll horizontally instead of shrinking the bars
 const LEFT = 70;
-const LANE_H = 30;
-const AXIS_H = 26;
+const LANE_H = 36;
+const AXIS_H = 30;
 
 export function ganttWidth(start: number, end: number): number {
   return Math.max(MIN_W, Math.ceil(LEFT + 10 + (end - start) * PX_PER_HOUR));
@@ -51,19 +51,22 @@ export function Gantt({ title, lanes, items, start = 0, end, closures = [] }: Ga
   for (let t = Math.ceil(start / step) * step; t <= end; t += step) ticks.push(t);
 
   return (
-    <div className="overflow-x-auto" tabIndex={0} aria-label={`${title} (scrolls horizontally)`}>
+    <div className="relative overflow-x-auto rounded-md border border-line bg-panel" tabIndex={0} aria-label={`${title} (scrolls horizontally)`}>
     <svg viewBox={`0 0 ${W} ${height}`} width={W} height={height} className="max-w-none" role="img" aria-label={`${title}: ${items.length} bars over ${(end - start).toFixed(0)} simulated hours`}>
       <title>{title}</title>
+      {/* time axis drawn as a quay rule: navy baseline, bollard ticks, light grid */}
+      <line x1={LEFT} x2={W - 10} y1={AXIS_H - 3} y2={AXIS_H - 3} className="stroke-navy-800" strokeWidth={1} />
       {ticks.map((t) => (
         <g key={t}>
-          <line x1={x(t)} x2={x(t)} y1={AXIS_H - 4} y2={height} className="stroke-line" strokeWidth={1} />
-          <text x={x(t)} y={AXIS_H - 8} textAnchor="middle" className="fill-muted text-[10px]">{t} h</text>
+          <line x1={x(t)} x2={x(t)} y1={AXIS_H - 3} y2={height} className="stroke-line" strokeWidth={1} />
+          <line x1={x(t)} x2={x(t)} y1={AXIS_H - 9} y2={AXIS_H - 3} className="stroke-navy-800" strokeWidth={1.5} />
+          <text x={x(t)} y={AXIS_H - 13} textAnchor="middle" className="fill-muted text-[12px]">{t} h</text>
         </g>
       ))}
       {lanes.map((l, i) => (
         <g key={l.id}>
           {i % 2 === 1 && <rect x={LEFT} y={AXIS_H + i * LANE_H} width={W - LEFT - 10} height={LANE_H} className="fill-surface" />}
-          <text x={LEFT - 8} y={AXIS_H + i * LANE_H + LANE_H / 2 + 4} textAnchor="end" className="fill-ink text-[11px] font-medium">{l.label}</text>
+          <text x={LEFT - 8} y={AXIS_H + i * LANE_H + LANE_H / 2 + 4} textAnchor="end" className="fill-navy-900 text-[13px] font-semibold">{l.label}</text>
         </g>
       ))}
       {closures.map((c, i) => {
@@ -81,16 +84,19 @@ export function Gantt({ title, lanes, items, start = 0, end, closures = [] }: Ga
         if (y === undefined) return null;
         const x0 = x(it.start);
         const w = Math.max(2, x(it.end) - x0);
+        // the label sits on the dark (handling) part so it keeps white-on-navy contrast
+        const lx = it.inner ? x(it.inner[0]) : x0;
+        const lw = it.inner ? x(it.inner[1]) - x(it.inner[0]) : w;
         return (
-          <g key={it.id} tabIndex={0} role="img" aria-label={it.tooltip}>
+          <g key={it.id} tabIndex={0} role="img" aria-label={it.tooltip} className="outline-none [&:focus-visible>rect]:stroke-accent-500 [&:hover>rect:first-of-type]:fill-navy-300">
             <title>{it.tooltip}</title>
-            <rect x={x0} y={y + 5} width={w} height={LANE_H - 10} rx={4} className="fill-navy-200 stroke-panel" strokeWidth={2} />
+            <rect x={x0} y={y + 5} width={w} height={LANE_H - 10} rx={3} className="fill-navy-200 stroke-panel" strokeWidth={2} />
             {it.inner && (
               <rect x={x(it.inner[0])} y={y + 5} width={Math.max(1, x(it.inner[1]) - x(it.inner[0]))} height={LANE_H - 10}
-                    rx={4} className={it.emphasis ? "fill-accent-600" : "fill-navy-700"} />
+                    rx={3} className={it.emphasis ? "fill-accent-600" : "fill-navy-700"} />
             )}
-            {w > 46 && (
-              <text x={x0 + 4} y={y + LANE_H / 2 + 4} className="pointer-events-none fill-white text-[9px] font-semibold">{it.label}</text>
+            {lw > 40 && (
+              <text x={lx + 5} y={y + LANE_H / 2 + 4.5} className="pointer-events-none fill-white text-[13px] font-semibold">{it.label}</text>
             )}
           </g>
         );

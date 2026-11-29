@@ -1,6 +1,7 @@
 import { useHealth } from "../../hooks/useHealth";
 import { ApiError } from "../../services/apiClient";
 import type { ComponentStatus } from "../../types/health";
+import { Icon } from "../common/Icon";
 import { Panel } from "../common/Panel";
 import { StatusPill, type Tone } from "../common/StatusPill";
 
@@ -29,8 +30,9 @@ export function SystemStatusPanel() {
           type="button"
           onClick={() => void refetch()}
           disabled={isFetching}
-          className="rounded-md border border-line px-2.5 py-1 text-xs font-medium text-navy-700 hover:bg-surface disabled:opacity-50"
+          className="inline-flex items-center gap-1.5 rounded-md border border-line px-2.5 py-1 text-xs font-medium text-navy-800 hover:border-navy-300 hover:bg-navy-50 disabled:opacity-50"
         >
+          <Icon name="refresh" className={`h-3.5 w-3.5 ${isFetching ? "animate-spin" : ""}`} />
           {isFetching ? "Refreshing…" : "Refresh"}
         </button>
       }
@@ -42,7 +44,7 @@ export function SystemStatusPanel() {
       )}
 
       {isError && (
-        <div role="alert" className="rounded-md border border-danger/30 bg-danger-bg px-4 py-3 text-sm">
+        <div role="alert" className="rounded-md border border-l-[3px] border-danger/30 border-l-danger bg-danger-bg px-4 py-3 text-sm">
           <p className="font-semibold text-danger">Backend not reachable</p>
           <p className="mt-1 text-ink">
             {error instanceof ApiError ? error.message : "Unexpected error while contacting the API."}
@@ -59,7 +61,10 @@ export function SystemStatusPanel() {
             {Object.entries(data.components).map(([key, c]) => (
               <li key={key} className="py-3 first:pt-0">
                 <div className="flex items-center justify-between gap-3">
-                  <span className="text-sm font-medium text-ink">{COMPONENT_LABELS[key] ?? key}</span>
+                  <span className="flex items-center gap-2 text-sm font-semibold text-navy-950">
+                    <Icon name={key === "database" ? "database" : "clock"} className="h-4 w-4 text-navy-600" />
+                    {COMPONENT_LABELS[key] ?? key}
+                  </span>
                   <div className="flex items-center gap-3">
                     <span className="font-mono text-xs text-muted" title="Measured round-trip latency">
                       {c.latency_ms === null ? "—" : `${c.latency_ms.toFixed(1)} ms`}
@@ -67,11 +72,11 @@ export function SystemStatusPanel() {
                     <StatusPill tone={STATUS_TONE[c.status]} label={STATUS_LABEL[c.status]} />
                   </div>
                 </div>
-                {c.detail && <p className="mt-1 text-xs text-muted">{c.detail}</p>}
+                {c.detail && <p className="mt-1 pl-6 text-xs text-muted">{c.detail}</p>}
               </li>
             ))}
           </ul>
-          <dl className="grid grid-cols-2 gap-4 border-t border-line pt-4 text-xs sm:grid-cols-3">
+          <dl className="grid grid-cols-2 gap-4 rounded-md bg-navy-50 p-3 text-xs sm:grid-cols-3">
             <div>
               <dt className="text-muted">API version</dt>
               <dd className="mt-0.5 font-mono text-ink">{data.version}</dd>

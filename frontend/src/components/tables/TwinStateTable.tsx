@@ -5,9 +5,9 @@ import { vesselStatusLabel } from "../maps/terminalGeometry";
 export function TwinStateTable({ state }: { state: TwinState }) {
   const vessels = new Map(state.vessels.map((v) => [v.visit_code, v]));
   return (
-    <div className="grid gap-4 text-sm md:grid-cols-3">
+    <div className="grid grid-cols-1 gap-4 text-sm md:grid-cols-3">
       <table className="w-full">
-        <caption className="mb-1 text-left text-xs font-semibold text-muted">Berths</caption>
+        <caption className="mb-1.5 text-left text-xs font-semibold text-navy-800">Berths</caption>
         <tbody>
           {state.berths.map((b) => {
             const v = b.occupant ? vessels.get(b.occupant) : undefined;
@@ -23,7 +23,7 @@ export function TwinStateTable({ state }: { state: TwinState }) {
         </tbody>
       </table>
       <table className="w-full">
-        <caption className="mb-1 text-left text-xs font-semibold text-muted">Cranes</caption>
+        <caption className="mb-1.5 text-left text-xs font-semibold text-navy-800">Cranes</caption>
         <tbody>
           {state.cranes.map((c) => (
             <tr key={c.code} className="border-b border-line/60 last:border-0">
@@ -36,7 +36,7 @@ export function TwinStateTable({ state }: { state: TwinState }) {
         </tbody>
       </table>
       <div>
-        <p className="mb-1 text-xs font-semibold text-muted">Queue (order of arrival)</p>
+        <p className="mb-1.5 text-xs font-semibold text-navy-800">Queue (order of arrival)</p>
         {state.queue.length === 0 ? (
           <p className="text-muted">No vessel waiting</p>
         ) : (
