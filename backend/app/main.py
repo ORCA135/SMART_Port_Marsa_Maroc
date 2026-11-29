@@ -21,6 +21,7 @@ from app.api.router import api_router
 from app.core.config import Settings, TaskMode, get_settings
 from app.core.errors import REQUEST_ID_HEADER, register_exception_handlers
 from app.core.logging import configure_logging
+from app.core.security import AccessGuard
 from app.database.session import Database
 from app.services.digital_twin_service import TwinCache
 from intelligence.digital_twin.synchronization.playback import PlaybackManager
@@ -40,6 +41,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             settings.database_backend,
             settings.task_mode.value,
         )
+        logger.info(
+            "security write_protection=%s rate_limits=%s docs=%s solver_cap_s=%s episodes_cap=%s",
+            settings.protect_writes,
+            settings.apply_rate_limits,
+            settings.show_docs,
+            settings.solver_time_cap_s,
+            settings.training_episodes_cap,
+        )
         if settings.task_mode is TaskMode.CELERY:
             logger.warning(
                 "TASK_MODE=celery is reserved: no Celery worker is implemented, jobs run "
@@ -57,9 +66,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "Port of Casablanca. All data is synthetic; this is not a live connection to "
             "Marsa Maroc systems."
         ),
-        openapi_url=f"{settings.api_v1_prefix}/openapi.json",
-        docs_url=f"{settings.api_v1_prefix}/docs",
-        redoc_url=f"{settings.api_v1_prefix}/redoc",
+        # documentation is public in development, off by default in production (DOCS_ENABLED)
+        openapi_url=f"{settings.api_v1_prefix}/openapi.json" if settings.show_docs else None,
+        docs_url=f"{settings.api_v1_prefix}/docs" if settings.show_docs else None,
+        redoc_url=f"{settings.api_v1_prefix}/redoc" if settings.show_docs else None,
         lifespan=lifespan,
         debug=False,  # never render debug tracebacks to clients
     )
@@ -67,6 +77,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.database = Database(settings)
     app.state.twin_cache = TwinCache()  # per-instance replay cache (in memory)
     app.state.playback = PlaybackManager()  # per-instance playback sessions (in memory)
+
+    # Write protection and rate limits. Registered before CORS, so CORS wraps it: a refused
+    # request still carries the CORS headers and the browser can read the explanation.
+    app.state.access_guard = AccessGuard(settings)
+    app.middleware("http")(app.state.access_guard)
 
     app.add_middleware(
         CORSMiddleware,

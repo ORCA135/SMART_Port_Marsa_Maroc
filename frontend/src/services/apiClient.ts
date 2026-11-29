@@ -1,3 +1,4 @@
+import { clearOperatorToken, getOperatorToken } from "../store/accessStore";
 import type { ApiErrorBody } from "../types/api";
 
 /** Base path of the versioned REST API. Same-origin in dev thanks to the Vite proxy. */
@@ -40,12 +41,16 @@ function isErrorBody(value: unknown): value is ApiErrorBody {
  */
 export async function apiGet<T>(
   path: string,
-  options: { signal?: AbortSignal; acceptStatuses?: number[] } = {},
+  options: { signal?: AbortSignal; acceptStatuses?: number[]; headers?: Record<string, string> } = {},
 ): Promise<T> {
-  return request<T>(path, { headers: { Accept: "application/json" }, signal: options.signal }, options.acceptStatuses);
+  return request<T>(
+    path,
+    { headers: { Accept: "application/json", ...options.headers }, signal: options.signal },
+    options.acceptStatuses,
+  );
 }
 
-/** JSON request with a body (POST / PATCH / DELETE). */
+/** JSON request with a body (POST / PATCH / DELETE). Carries the operator token, if any. */
 export async function apiSend<T>(
   method: "POST" | "PATCH" | "DELETE",
   path: string,
@@ -53,9 +58,23 @@ export async function apiSend<T>(
 ): Promise<T> {
   return request<T>(path, {
     method,
-    headers: { Accept: "application/json", "Content-Type": "application/json" },
+    headers: { Accept: "application/json", "Content-Type": "application/json", ...operatorHeaders() },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
+}
+
+/**
+ * The token may only travel over HTTPS, or to the developer's own machine. Over plain HTTP to
+ * another host it is withheld (the server then answers 401 and nothing leaks).
+ */
+export function canSendToken(apiBase: string = API_BASE): boolean {
+  const url = new URL(apiBase, window.location.href);
+  return url.protocol === "https:" || ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
+}
+
+/** `Authorization: Bearer …` when an operator is signed in (memory only, never logged). */
+export function operatorHeaders(token: string | null = getOperatorToken()): Record<string, string> {
+  return token && canSendToken() ? { Authorization: `Bearer ${token}` } : {};
 }
 
 async function request<T>(path: string, init: RequestInit, acceptStatuses?: number[]): Promise<T> {
@@ -73,6 +92,8 @@ async function request<T>(path: string, init: RequestInit, acceptStatuses?: numb
     return body as T;
   }
   if (isErrorBody(body)) {
+    // a rotated or revoked token: forget it, the operator signs in again
+    if (body.error.code === "admin_token_invalid") clearOperatorToken();
     throw new ApiError(
       response.status,
       body.error.code,

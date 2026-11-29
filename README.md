@@ -48,7 +48,8 @@ Without Docker, see [Local development](#local-development-windows-powershell), 
 | Mathematical models (BAP/QCAP, simulation, KPIs) | [docs/mathematical_models/](docs/mathematical_models/) |
 | Assumptions, generator, ML pipeline | [docs/requirements/](docs/requirements/) |
 | Experiments M2–M8 (with raw results) | [docs/experiments/](docs/experiments/) |
-| Deployment, demo, testing | [deployment.md](docs/deployment.md), [demo.md](docs/demo.md), [testing.md](docs/testing.md) |
+| Deployment, demo, testing | [deployment.md](docs/deployment.md) (Docker, local), [demo.md](docs/demo.md), [testing.md](docs/testing.md) |
+| Public deployment (Render, prepared, not deployed) | [architecture](docs/deployment/production-architecture.md), [guide](docs/deployment/deployment-guide.md), [environment variables](docs/deployment/environment-variables.md), [database and migrations](docs/deployment/database-migration.md) |
 
 **Main result of Milestone 8** ([m8_strategy_comparison.md](docs/experiments/m8_strategy_comparison.md)):
 

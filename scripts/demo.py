@@ -5,6 +5,11 @@ Usage (API running, e.g. `docker compose up` or uvicorn):
     python scripts/demo.py --api URL --reset      # delete the demo datasets first and rebuild
     docker compose exec backend python scripts/demo.py
 
+Against a deployment with write protection (production), give the operator token through the
+environment variable SMARTPORT_ADMIN_TOKEN or type it at the hidden prompt of --ask-token. It is
+never accepted as a command-line value (shell history, process list), never printed, and only
+sent over HTTPS, or to localhost.
+
 What it creates (fixed seeds -> the same datasets and simulation runs every time):
 * three synthetic datasets: demo-normal-42 (made the locked baseline), demo-peak-7,
   demo-disruption-3;
@@ -19,13 +24,16 @@ Only the standard library is used, so it runs inside the backend container as we
 from __future__ import annotations
 
 import argparse
+import getpass
 import json
+import os
 import statistics as st
 import sys
 import time
 import urllib.error
 import urllib.request
 from typing import Any
+from urllib.parse import urlparse
 
 DATASETS = (("demo-normal-42", "normal", 42), ("demo-peak-7", "peak", 7),
             ("demo-disruption-3", "disruption", 3))  # fmt: skip
@@ -38,17 +46,16 @@ DISTURBED = {
 
 
 class Api:
-    def __init__(self, base: str) -> None:
+    def __init__(self, base: str, token: str | None = None) -> None:
         self.base = base.rstrip("/")
+        self._token = token
 
     def call(self, method: str, path: str, body: Any = None) -> Any:
         data = None if body is None else json.dumps(body).encode()
-        req = urllib.request.Request(
-            self.base + path,
-            data=data,
-            method=method,
-            headers={"Content-Type": "application/json", "Accept": "application/json"},
-        )
+        headers = {"Content-Type": "application/json", "Accept": "application/json"}
+        if self._token and method != "GET":
+            headers["Authorization"] = f"Bearer {self._token}"
+        req = urllib.request.Request(self.base + path, data=data, method=method, headers=headers)
         try:
             with urllib.request.urlopen(req, timeout=900) as resp:
                 raw = resp.read()
@@ -94,8 +101,17 @@ def main() -> None:
     parser.add_argument("--reset", action="store_true", help="delete the demo datasets first")
     parser.add_argument("--episodes", type=int, default=24, help="ML training episodes (>= 12)")
     parser.add_argument("--time-limit", type=float, default=20.0, help="CP-SAT seconds per phase")
+    parser.add_argument(
+        "--ask-token", action="store_true", help="prompt (hidden) for the operator token"
+    )
     args = parser.parse_args()
-    api = Api(args.api)
+    token = os.environ.get("SMARTPORT_ADMIN_TOKEN") or None
+    if args.ask_token:
+        token = getpass.getpass("Operator token (input hidden): ").strip() or None
+    url = urlparse(args.api)
+    if token and url.scheme != "https" and url.hostname not in ("localhost", "127.0.0.1", "::1"):
+        sys.exit("refusing to send the operator token over plain HTTP to a remote host")
+    api = Api(args.api, token)
     started = time.perf_counter()
 
     health = api.get("/health")

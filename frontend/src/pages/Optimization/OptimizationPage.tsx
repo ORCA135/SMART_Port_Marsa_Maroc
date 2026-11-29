@@ -9,6 +9,7 @@ import { Panel, SubHeading } from "../../components/common/Panel";
 import { StatusPill, Tag, type Tone } from "../../components/common/StatusPill";
 import { DataTable, ErrorBanner, Field, NumberInput, Spinner, btn, inputCls, utc } from "../../components/common/ui";
 import { Gantt, type GanttItem } from "../../components/gantt/Gantt";
+import { useAccess } from "../../hooks/useAccess";
 import { fmt } from "../../lib/stats";
 import { optimizationApi } from "../../services/resources";
 import type { OptimizationRun, OptimizationRunDetail, PlanRow } from "../../types/models";
@@ -47,6 +48,7 @@ function OptimizationWorkspace({ datasetId }: { datasetId: number }) {
   const [w, setW] = useState<{ alpha: number | ""; beta: number | ""; gamma: number | ""; delta: number | "" }>({ alpha: 1, beta: 0.2, gamma: 0.05, delta: 2 });
   const [slot, setSlot] = useState<number | "">(15);
   const [limit, setLimit] = useState<number | "">(20);
+  const solverCap = useAccess().max_solver_time_s;
   const [horizon, setHorizon] = useState<number | "">("");
   const [selected, setSelected] = useState<number | null>(null);
   const [compare, setCompare] = useState<number | null>(null);
@@ -90,7 +92,7 @@ function OptimizationWorkspace({ datasetId }: { datasetId: number }) {
             </fieldset>
             <div className="grid grid-cols-3 gap-2">
               <Field label="Slot (min)" htmlFor="opt-slot"><NumberInput id="opt-slot" value={slot} min={5} max={120} step="5" onChange={setSlot} /></Field>
-              <Field label="Time limit (s)" htmlFor="opt-limit" hint="per solver phase"><NumberInput id="opt-limit" value={limit} min={1} max={600} onChange={setLimit} /></Field>
+              <Field label="Time limit (s)" htmlFor="opt-limit" hint={solverCap !== null ? `per solver phase, max ${solverCap} s here` : "per solver phase"}><NumberInput id="opt-limit" value={limit} min={1} max={solverCap ?? 600} onChange={setLimit} /></Field>
               <Field label="Horizon (h)" htmlFor="opt-horizon" hint="empty = automatic"><NumberInput id="opt-horizon" value={horizon} min={1} onChange={setHorizon} /></Field>
             </div>
             <button type="submit" className={`${btn.primary} w-full sm:w-auto`} disabled={run.isPending}>

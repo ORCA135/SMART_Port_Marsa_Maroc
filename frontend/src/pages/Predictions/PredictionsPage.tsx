@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { MeterList } from "../../components/charts/charts";
 import { Skeleton } from "../../components/common/EmptyState";
 import { Icon } from "../../components/common/Icon";
@@ -7,6 +7,7 @@ import { PageHeader } from "../../components/common/PageHeader";
 import { Panel } from "../../components/common/Panel";
 import { StatusPill, type Tone } from "../../components/common/StatusPill";
 import { DataTable, ErrorBanner, Field, NumberInput, Spinner, btn, inputCls, utc } from "../../components/common/ui";
+import { useAccess } from "../../hooks/useAccess";
 import { fmt } from "../../lib/stats";
 import { predictionApi, simulationApi } from "../../services/resources";
 import type { MLModel, RunPredictions } from "../../types/models";
@@ -92,7 +93,12 @@ export function PredictionsPage() {
 
 function TrainPanel({ onTrained }: { onTrained: (id: number | null) => void }) {
   const client = useQueryClient();
+  const cap = useAccess().max_training_episodes;
   const [episodes, setEpisodes] = useState<number | "">(80);
+  // a deployment limit lowers the default; it never raises what the operator typed
+  useEffect(() => {
+    if (cap !== null) setEpisodes((e) => (e === "" || e > cap ? cap : e));
+  }, [cap]);
   const [seed, setSeed] = useState<number | "">(1000);
   const train = useMutation({
     mutationFn: () => predictionApi.train({ episodes: Number(episodes), base_seed: Number(seed) }),
@@ -104,7 +110,7 @@ function TrainPanel({ onTrained }: { onTrained: (id: number | null) => void }) {
   return (
     <Panel title="Train models" subtitle="Simulates synthetic 30-day episodes, builds leakage-safe features at each arrival, then trains baseline, linear, RF and XGBoost candidates.">
       <div className="grid grid-cols-2 gap-3">
-        <Field label="Episodes" htmlFor="ml-episodes" hint="12–200 (time-aware split needs whole 4-episode regime cycles); runs synchronously"><NumberInput id="ml-episodes" value={episodes} min={12} max={200} step="1" onChange={setEpisodes} /></Field>
+        <Field label="Episodes" htmlFor="ml-episodes" hint={`12–${cap ?? 200} (time-aware split needs whole 4-episode regime cycles); runs synchronously${cap !== null ? `; this deployment allows at most ${cap}` : ""}`}><NumberInput id="ml-episodes" value={episodes} min={12} max={cap ?? 200} step="1" onChange={setEpisodes} /></Field>
         <Field label="Base seed" htmlFor="ml-seed"><NumberInput id="ml-seed" value={seed} min={0} step="1" onChange={setSeed} /></Field>
       </div>
       <button type="button" className={`${btn.primary} mt-4`} disabled={train.isPending} onClick={() => train.mutate()}>

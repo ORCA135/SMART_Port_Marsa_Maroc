@@ -92,8 +92,14 @@ cd frontend; npm ci; npm run dev            # http://localhost:5173, proxies /ap
 ```
 
 On a server, run `npm run build` and serve `frontend/dist` with any static web server that
-proxies `/api/` to the backend (see `frontend/nginx.conf`). Run uvicorn behind it with several
-workers (`--workers 4`).
+proxies `/api/` to the backend (see `frontend/nginx.conf`). Run **one** uvicorn process and
+one instance: Digital Twin playback sessions and the rate limits are kept in memory, so extra
+`--workers` or replicas would not share them. Requests run in a thread pool, so one process
+still serves other users while a simulation or a plan is computed.
+
+For the public internet deployment on Render (managed PostgreSQL, protected writes, rate
+limits), see [deployment/production-architecture.md](deployment/production-architecture.md)
+and [deployment/deployment-guide.md](deployment/deployment-guide.md).
 
 `scripts/dev-postgres.ps1` starts a private PostgreSQL cluster on port 54329 from any local
 PostgreSQL binaries, without touching an existing installation.
@@ -120,8 +126,11 @@ Secrets live only in `.env`, which git ignores. `.env.example` contains placehol
 * Input validation: Pydantic models validate every request (ranges, enums, unknown fields are
   rejected). Business rules return 422 (rule violated) or 409 (conflict, locked dataset) with explanations. Unexpected errors return a
   generic message with a request id; stack traces are only logged server side.
-* There is no authentication. This is a single-user academic prototype on synthetic data.
-  Before exposing it beyond localhost, put it behind an authenticating reverse proxy or add an
-  identity layer.
+* Locally (the default `APP_ENV=development`) there is no authentication. With
+  `APP_ENV=production` the API becomes publicly read-only: every write needs the operator
+  token (`ADMIN_TOKEN`), clients are rate-limited, the OpenAPI docs are hidden, and unsafe
+  settings stop the start-up. See
+  [deployment/production-architecture.md](deployment/production-architecture.md#security).
+  This is a shared operator secret, not user accounts.
 * Uploaded CSV files are parsed as text and validated row by row. Model files are only ever
   written by the server, never uploaded.

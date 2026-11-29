@@ -5,6 +5,7 @@ import { useUiStore } from "../../store/uiStore";
 import { useCurrentDataset } from "../common/DatasetPicker";
 import { Icon } from "../common/Icon";
 import { StatusPill, type Tone } from "../common/StatusPill";
+import { OperatorAccess } from "./OperatorAccess";
 
 function backendIndicator(
   isPending: boolean,
@@ -58,6 +59,7 @@ export function TopBar() {
       </p>
       <div className="flex shrink-0 items-center gap-2 sm:gap-3">
         <DatasetChip />
+        <OperatorAccess />
         <span
           className="inline-flex items-center gap-1 rounded-md border border-warn/35 bg-warn-bg px-2 py-0.5 text-xs font-semibold text-warn"
           title="All data is synthetic. This platform is not connected to Marsa Maroc systems."

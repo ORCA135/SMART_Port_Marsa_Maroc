@@ -66,6 +66,14 @@ def load_estimator(settings: Settings, model: MLModel) -> Any:
 def train(
     db: Session, settings: Settings, request: TrainingRequest
 ) -> tuple[str, dict, list[MLModel]]:
+    cap = settings.training_episodes_cap
+    if cap is not None and request.episodes > cap:
+        # Refused, not silently reduced: each episode is a full simulated 30-day scenario.
+        raise UnprocessableError(
+            f"episodes {request.episodes} exceeds this deployment's limit of {cap} simulated "
+            "training episodes (MAX_TRAINING_EPISODES)",
+            details=[{"loc": ["episodes"], "msg": f"must be <= {cap}"}],
+        )
     try:
         spec = TrainingDataSpec(
             episodes=request.episodes,

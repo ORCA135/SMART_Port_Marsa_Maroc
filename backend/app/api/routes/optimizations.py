@@ -8,7 +8,8 @@ from fastapi import APIRouter, Depends, Query, Response, status
 from sqlalchemy.orm import Session
 
 from app.api.crud import ListParams, list_params
-from app.api.deps import get_db_session
+from app.api.deps import get_app_settings, get_db_session
+from app.core.config import Settings
 from app.models import OptimizationRun
 from app.repositories.base import Repository
 from app.schemas.common import Page
@@ -23,6 +24,7 @@ from intelligence.domain.enums import SolverStatus
 from intelligence.optimization.config import Method
 
 DbSession = Annotated[Session, Depends(get_db_session)]
+AppSettings = Annotated[Settings, Depends(get_app_settings)]
 router = APIRouter(prefix="/optimizations", tags=["optimizations"])
 
 
@@ -43,8 +45,10 @@ def _detail(db: Session, run: OptimizationRun) -> OptimizationRunDetail:
     status_code=status.HTTP_201_CREATED,
     summary="Plan berths and cranes (heuristics or CP-SAT BAP / BAP_QCAP / INTEGRATED)",
 )
-def create_run(payload: OptimizationRequest, db: DbSession) -> OptimizationRunDetail:
-    return _detail(db, optimization_service.run_optimization(db, payload))
+def create_run(
+    payload: OptimizationRequest, db: DbSession, settings: AppSettings
+) -> OptimizationRunDetail:
+    return _detail(db, optimization_service.run_optimization(db, payload, settings))
 
 
 @router.get("", response_model=Page[OptimizationRunRead], summary="List optimisation runs")
