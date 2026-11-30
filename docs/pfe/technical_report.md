@@ -245,8 +245,14 @@ led to fixing, a plan-execution bug (closure check with mean productivity).
 * **Scale.** CP-SAT does not scale to large horizons without rolling horizons or
   decomposition. Peak plans are not proven optimal.
 * **Prototype.**
-  * No authentication; single-process caches.
-  * Jobs run synchronously by default.
+  * Access control is a single shared operator token: in production, reads are public and
+    every write needs the token. There are no user accounts, no roles and no per-user audit
+    trail; anyone holding the token is an administrator.
+  * Rate-limit counters and the Digital Twin replay cache are kept per process (per function
+    instance on Vercel), so concurrent instances do not share rate limits. In production,
+    playback sessions and trained-model files are shared through PostgreSQL.
+  * Jobs run synchronously inside the request, bounded to fit the 300 s function limit
+    (60 s per solver phase, 40 training episodes). There is no background queue.
 
 ## 12. Future work
 
@@ -255,7 +261,8 @@ led to fixing, a plan-execution bug (closure check with mean productivity).
 2. Plan execution with **dynamic crane reallocation** on top of the planned berth sequence.
 3. Stochastic or robust BAP: buffers, scenario-based objectives.
 4. Calibration and validation on real AIS and terminal data, if access is ever granted.
-5. Background jobs (Celery), authentication, multi-user audit trail.
+5. Background jobs (Celery), user accounts through an identity provider (OIDC) with roles,
+   and a per-user audit trail.
 
 ## 13. Reproducibility
 
