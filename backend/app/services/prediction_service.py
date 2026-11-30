@@ -1,13 +1,20 @@
 """Training, model registry and predictions.
 
-Artefacts are joblib files written by this platform into ``Settings.models_dir``. joblib
-uses pickle: artefacts are only loaded from that directory (paths are resolved and checked)
-and are never accepted from users.
+Artefacts are joblib files written by this platform into ``Settings.models_dir``
+(``MODEL_STORAGE=filesystem``, the default) or into the ``ml_artifacts`` table
+(``MODEL_STORAGE=database``, for serverless deployments without a persistent filesystem).
+joblib uses pickle: artefacts are only loaded from that directory or table, are written only
+by the training service and are never accepted from users.
 """
 
 from __future__ import annotations
 
+import hashlib
+import io
 import logging
+import tempfile
+import threading
+from collections import OrderedDict
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -15,11 +22,11 @@ from typing import Any
 import pandas as pd
 from pydantic import ValidationError
 from sqlalchemy import select, update
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, object_session
 
-from app.core.config import Settings
+from app.core.config import ModelStorage, Settings
 from app.core.errors import ConflictError, NotFoundError, UnprocessableError
-from app.models import MLModel, Prediction, SimulationEvent, SimulationRun, VesselVisit
+from app.models import MLArtifact, MLModel, Prediction, SimulationEvent, SimulationRun, VesselVisit
 from app.schemas.prediction import FeatureInput, TrainingRequest
 from app.services.dataset_service import get_dataset, load_records
 from intelligence.domain.enums import PredictionTarget, RunStatus
@@ -52,7 +59,81 @@ def _load_artifact(path: str):
     return joblib.load(path)
 
 
+class _StoredArtifactCache:
+    """Small per-instance cache of estimators loaded from ``ml_artifacts``.
+
+    Artefact paths contain the training-run id and are never rewritten, so a cached entry can
+    only go stale if the row disappears; the checksum is part of the key to be safe.
+    """
+
+    def __init__(self, capacity: int = 8) -> None:
+        self.capacity = capacity
+        self._items: OrderedDict[tuple[str, str], Any] = OrderedDict()
+        self._lock = threading.Lock()
+
+    def get_or_load(self, key: tuple[str, str], load) -> Any:
+        with self._lock:
+            if key in self._items:
+                self._items.move_to_end(key)
+                return self._items[key]
+        value = load()
+        with self._lock:
+            self._items[key] = value
+            while len(self._items) > self.capacity:
+                self._items.popitem(last=False)
+        return value
+
+
+_stored_cache = _StoredArtifactCache()
+
+
+def _load_stored_estimator(model: MLModel) -> Any:
+    import joblib
+
+    db = object_session(model)
+    if db is None:  # pragma: no cover - models always come from a session here
+        raise ConflictError(f"model {model.version} is not attached to a database session")
+    digest = db.scalar(select(MLArtifact.sha256).where(MLArtifact.path == model.artifact_path))
+    if digest is None:
+        raise ConflictError(f"artefact of model {model.version} is missing from the database")
+
+    def load() -> Any:
+        content = db.scalar(
+            select(MLArtifact.content).where(MLArtifact.path == model.artifact_path)
+        )
+        if content is None or hashlib.sha256(content).hexdigest() != digest:
+            raise ConflictError(f"artefact of model {model.version} is missing or corrupted")
+        return joblib.load(io.BytesIO(content))
+
+    return _stored_cache.get_or_load((model.artifact_path, digest), load)
+
+
+def store_artifacts(db: Session, root: Path, run_id: str) -> list[MLArtifact]:
+    """Add every file of a training run (under ``root/run_id``) to ``ml_artifacts``.
+
+    Not committed here: the caller commits them together with the model rows.
+    """
+    rows: list[MLArtifact] = []
+    for file in sorted((root / run_id).rglob("*")):
+        if not file.is_file():
+            continue
+        content = file.read_bytes()
+        rows.append(
+            MLArtifact(
+                path=file.relative_to(root).as_posix(),
+                training_run=run_id,
+                content=content,
+                size_bytes=len(content),
+                sha256=hashlib.sha256(content).hexdigest(),
+            )
+        )
+    db.add_all(rows)
+    return rows
+
+
 def load_estimator(settings: Settings, model: MLModel) -> Any:
+    if settings.model_storage is ModelStorage.DATABASE:
+        return _load_stored_estimator(model)
     root = models_root(settings)
     path = (root / model.artifact_path).resolve()
     if root not in path.parents or not path.is_file():
@@ -66,6 +147,14 @@ def load_estimator(settings: Settings, model: MLModel) -> Any:
 def train(
     db: Session, settings: Settings, request: TrainingRequest
 ) -> tuple[str, dict, list[MLModel]]:
+    cap = settings.training_episodes_cap
+    if cap is not None and request.episodes > cap:
+        # Refused, not silently reduced: each episode is a full simulated 30-day scenario.
+        raise UnprocessableError(
+            f"episodes {request.episodes} exceeds this deployment's limit of {cap} simulated "
+            "training episodes (MAX_TRAINING_EPISODES)",
+            details=[{"loc": ["episodes"], "msg": f"must be <= {cap}"}],
+        )
     try:
         spec = TrainingDataSpec(
             episodes=request.episodes,
@@ -78,7 +167,14 @@ def train(
             "invalid training specification",
             details=[{"loc": list(e["loc"]), "msg": e["msg"]} for e in exc.errors()],
         ) from exc
-    result = train_all(spec, models_root(settings))
+    if settings.model_storage is ModelStorage.DATABASE:
+        # Train into a temporary directory (the only writable place on serverless), then keep
+        # the files in ml_artifacts, committed in the same transaction as the model rows.
+        with tempfile.TemporaryDirectory(prefix="smartport-models-") as tmp:
+            result = train_all(spec, Path(tmp))
+            store_artifacts(db, Path(tmp), result.run_id)
+    else:
+        result = train_all(spec, models_root(settings))
     rows: list[MLModel] = []
     for m in result.models:
         rows.append(

@@ -1,36 +1,140 @@
 @import "tailwindcss";
 
-/* Design tokens — industrial maritime palette (deep navy, neutral surfaces, restrained teal). */
+/*
+ * Smart Port design system: "harbour control room".
+ * Deep navy frame, cool steel working surfaces, maritime teal only where the operator acts or
+ * where something is live. Amber and red are reserved for operational status (never for series).
+ * Fonts: Barlow / Barlow Semi Condensed (SIL OFL 1.1, self-hosted in /public/fonts, see OFL.txt).
+ */
+
+@font-face {
+  font-family: "Barlow";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/barlow-400.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Barlow";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("/fonts/barlow-500.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Barlow";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("/fonts/barlow-600.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Barlow Semi Condensed";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("/fonts/barlow-semi-condensed-500.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Barlow Semi Condensed";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("/fonts/barlow-semi-condensed-600.woff2") format("woff2");
+}
+
 @theme {
-  --font-sans: "Segoe UI", "IBM Plex Sans", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  /* --- typography --- */
+  --font-sans: "Barlow", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --font-display: "Barlow Semi Condensed", "Barlow", "Segoe UI", system-ui, sans-serif;
   --font-mono: "Cascadia Mono", "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
-  --color-navy-950: #071829;
-  --color-navy-900: #0b2239;
-  --color-navy-800: #12304d;
-  --color-navy-700: #1c4266;
-  --color-navy-600: #2b5a85;
-  --color-navy-200: #b9c8d8;
-  --color-navy-100: #dfe7f0;
+  /* type scale: 13 px is the smallest text in the interface */
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.15rem;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.3rem;
+  --text-title: 1rem; /* section titles */
+  --text-title--line-height: 1.35rem;
+  --text-page: 1.75rem; /* page titles */
+  --text-page--line-height: 2.1rem;
+  --text-stat: 1.875rem; /* KPI values */
+  --text-stat--line-height: 2.1rem;
 
-  --color-surface: #f3f5f8;
+  /* --- navy: frame, headings, primary actions --- */
+  --color-navy-950: #0a1d30;
+  --color-navy-900: #0f2840;
+  --color-navy-800: #163a5c;
+  --color-navy-700: #1f4b73;
+  --color-navy-600: #2d5f8c;
+  --color-navy-300: #8ea4bb;
+  --color-navy-200: #bccbda;
+  --color-navy-100: #dee6ef;
+  --color-navy-50: #f1f5f9;
+
+  /* --- steel: neutral working surfaces --- */
+  --color-surface: #edf1f4;
   --color-panel: #ffffff;
-  --color-line: #dce3eb;
-  --color-ink: #0f1b2a;
-  --color-muted: #5a6a7c;
+  --color-line: #d3dae1;
+  --color-line-strong: #b9c4cf;
+  --color-ink: #0e1c2b;
+  --color-muted: #5e6e7e;
+  --color-steel-400: #8796a5;
 
-  --color-accent-50: #e8f6f4;
-  --color-accent-500: #1a9e93;
-  --color-accent-600: #13857b;
-  --color-accent-700: #0f6b63;
+  /* --- maritime teal: actions, live state, focus --- */
+  --color-accent-50: #e6f4f3;
+  --color-accent-100: #c5e6e4;
+  --color-accent-400: #3bb8b0;
+  --color-accent-500: #129590;
+  --color-accent-600: #0b7a75;
+  --color-accent-700: #08625e;
 
-  --color-ok: #1e7f4a;
-  --color-ok-bg: #e6f4ec;
-  --color-warn: #9a6512;
-  --color-warn-bg: #fbf1df;
-  --color-danger: #b3362b;
-  --color-danger-bg: #fbe9e7;
-  --color-neutral-bg: #eef1f5;
+  /* --- operational status (reserved) --- */
+  --color-ok: #1f7a4d;
+  --color-ok-bg: #e5f3eb;
+  --color-warn: #a15c00;
+  --color-warn-bg: #fcf1de;
+  --color-danger: #b42318;
+  --color-danger-bg: #fdecea;
+  --color-neutral-bg: #e9edf1;
+
+  /* --- elevation --- */
+  --shadow-panel: 0 1px 2px rgb(10 29 48 / 0.05);
+  --shadow-raised: 0 1px 2px rgb(10 29 48 / 0.06), 0 10px 28px -14px rgb(10 29 48 / 0.28);
+
+  /* --- motion --- */
+  --animate-rise: rise 420ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  --animate-fade: fade 160ms ease-out both;
+  --animate-pop: pop 180ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes fade {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  @keyframes pop {
+    from {
+      opacity: 0;
+      transform: translateY(8px) scale(0.985);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
 }
 
 @layer base {
@@ -41,10 +145,71 @@
   }
   body {
     @apply bg-surface text-ink font-sans antialiased;
-    font-feature-settings: "tnum" 1;
+    font-feature-settings: "tnum" 1, "lnum" 1;
+    text-rendering: optimizeLegibility;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
   }
   :focus-visible {
-    outline: 2px solid var(--color-accent-500);
+    outline: 2px solid var(--color-accent-600);
     outline-offset: 2px;
+  }
+  input[type="checkbox"],
+  input[type="radio"],
+  input[type="range"],
+  progress {
+    accent-color: var(--color-accent-600);
+  }
+  input[type="checkbox"],
+  input[type="radio"] {
+    width: 1rem;
+    height: 1rem;
+  }
+  ::selection {
+    background: var(--color-accent-100);
+  }
+}
+
+@layer components {
+  /*
+   * Quay rule: the platform's signature. A chainage scale like the quay edge on a terminal
+   * drawing: navy quay line, minor ticks every 12 px, bollard ticks every 96 px, and a teal
+   * mooring segment at the origin.
+   */
+  .quay-rule {
+    height: 12px;
+    background:
+      linear-gradient(var(--color-accent-600), var(--color-accent-600)) left bottom / 56px 3px no-repeat,
+      linear-gradient(var(--color-navy-800), var(--color-navy-800)) left bottom / 100% 1px no-repeat,
+      repeating-linear-gradient(to right, var(--color-navy-800) 0 1.5px, transparent 1.5px 96px) left bottom / 100% 11px no-repeat,
+      repeating-linear-gradient(to right, var(--color-steel-400) 0 1px, transparent 1px 12px) left bottom / 100% 5px no-repeat;
+  }
+
+  .skeleton {
+    border-radius: 0.375rem;
+    background: linear-gradient(90deg, var(--color-navy-100) 0%, var(--color-navy-50) 50%, var(--color-navy-100) 100%);
+    background-size: 200% 100%;
+    animation: skeleton-sweep 1.4s ease-in-out infinite;
+  }
+  @keyframes skeleton-sweep {
+    from {
+      background-position: 100% 0;
+    }
+    to {
+      background-position: -100% 0;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
   }
 }

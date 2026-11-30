@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
+import { Skeleton } from "../../components/common/EmptyState";
+import { Icon } from "../../components/common/Icon";
 import { DataTable, ErrorBanner, Field, Modal, btn, inputCls } from "../../components/common/ui";
 import { resource } from "../../services/resources";
 import type { Dataset } from "../../types/models";
@@ -47,18 +49,22 @@ export function ResourceManager({ entity, dataset }: { entity: EntityDef; datase
 
   return (
     <div>
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm text-muted">
-          {list.data ? `${list.data.total} ${entity.label.toLowerCase()}` : " "}
-          {locked && " · dataset locked (read-only)"}
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <p className="flex items-center gap-1.5 text-sm text-muted">
+          {locked && <Icon name="lock" className="h-4 w-4 text-navy-600" />}
+          <span>
+            {list.data ? `${list.data.total} ${entity.label.toLowerCase()}` : " "}
+            {locked && " · dataset locked (read-only)"}
+          </span>
         </p>
         <button type="button" className={btn.primary} disabled={locked} onClick={() => setEditing("new")}>
+          <Icon name="plus" className="h-4 w-4" strokeWidth={2} />
           New {entity.label.toLowerCase().replace(/s$/, "")}
         </button>
       </div>
       {list.isError && <ErrorBanner error={list.error} title={`${entity.label} could not be loaded`} />}
       {list.isPending ? (
-        <p role="status" className="text-sm text-muted">Loading…</p>
+        <Skeleton label="Loading…" rows={6} />
       ) : list.data ? (
         <DataTable<Row>
           caption={entity.label}
@@ -72,9 +78,9 @@ export function ResourceManager({ entity, dataset }: { entity: EntityDef; datase
           onPage={setOffset}
           empty={<p className="text-center text-sm text-muted">No {entity.label.toLowerCase()} in this dataset.</p>}
           actions={locked ? undefined : (row) => (
-            <span className="space-x-3">
-              <button type="button" className={btn.link} onClick={() => setEditing(row)}>Edit</button>
-              <button type="button" className="text-sm font-medium text-danger hover:underline" onClick={() => setDeleting(row)}>Delete</button>
+            <span className="inline-flex gap-1">
+              <button type="button" className="rounded-md px-2 py-1 text-sm font-medium text-accent-700 hover:bg-accent-50" onClick={() => setEditing(row)}>Edit</button>
+              <button type="button" className="rounded-md px-2 py-1 text-sm font-medium text-danger hover:bg-danger-bg" onClick={() => setDeleting(row)}>Delete</button>
             </span>
           )}
         />
@@ -149,7 +155,7 @@ function ResourceForm({ entity, dataset, row, onDone }: { entity: EntityDef; dat
 
   return (
     <form onSubmit={submit} className="space-y-4" noValidate>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {entity.fields.map((f) => {
           const id = `field-${entity.key}-${f.key}`;
           const disabled = row !== null && f.createOnly;
@@ -173,7 +179,7 @@ function ResourceForm({ entity, dataset, row, onDone }: { entity: EntityDef; dat
           );
         })}
       </div>
-      <p className="text-[11px] text-muted">Times are entered and stored in UTC. Business rules (berth fit, overlaps, crane availability, yard capacity) are checked by the server.</p>
+      <p className="text-xs text-muted">Times are entered and stored in UTC. Business rules (berth fit, overlaps, crane availability, yard capacity) are checked by the server.</p>
       <ErrorBanner error={save.error} title="The server rejected the change" />
       <div className="flex justify-end gap-2">
         <button type="submit" className={btn.primary} disabled={save.isPending}>{save.isPending ? "Saving…" : "Save"}</button>

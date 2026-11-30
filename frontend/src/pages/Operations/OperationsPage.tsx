@@ -2,7 +2,8 @@ import { useState } from "react";
 import { DatasetPicker, useCurrentDataset } from "../../components/common/DatasetPicker";
 import { PageHeader } from "../../components/common/PageHeader";
 import { Panel } from "../../components/common/Panel";
-import { Tabs } from "../../components/common/ui";
+import { EmptyState } from "../../components/common/EmptyState";
+import { Notice, Tabs } from "../../components/common/ui";
 import { ENTITIES } from "./entities";
 import { ResourceManager } from "./ResourceManager";
 
@@ -18,19 +19,18 @@ export function OperationsPage() {
         actions={<DatasetPicker />}
       />
       {dataset ? (
-        <Panel title={entity.label} subtitle={`Dataset #${dataset.id} ${dataset.name}`}>
+        <Panel tone="primary" title={entity.label} subtitle={`Dataset #${dataset.id} ${dataset.name}`}>
           {dataset.is_baseline && (
-            <p className="mb-3 rounded-md border border-warn/40 bg-warn-bg px-3 py-2 text-xs text-warn">
+            <Notice tone="warn" className="mb-4">
               This is the locked baseline dataset: it can be viewed but never modified.
-            </p>
+            </Notice>
           )}
           <Tabs tabs={ENTITIES.map((e) => ({ key: e.key, label: e.label }))} active={entity.key} onChange={setTab} label="Entities" />
           <ResourceManager key={`${entity.key}-${dataset.id}`} entity={entity} dataset={dataset} />
         </Panel>
       ) : (
-        <Panel title="No dataset selected">
-          <p className="text-sm text-muted">Generate or create a dataset in Data &amp; Configuration first.</p>
-        </Panel>
+        <EmptyState icon="database" title="No dataset selected"
+                    description="Generate or create a dataset in Data & Configuration first." />
       )}
     </>
   );

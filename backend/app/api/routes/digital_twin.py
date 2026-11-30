@@ -40,7 +40,10 @@ Manager = Annotated[PlaybackManager, Depends(_manager)]
 def _session(manager: PlaybackManager, session_id: str) -> PlaybackSession:
     session = manager.get(session_id)
     if session is None:
-        raise NotFoundError(f"playback session {session_id} not found (sessions are in memory)")
+        raise NotFoundError(
+            f"playback session {session_id} not found (expired, or kept by another server "
+            "process: TWIN_SESSION_STORE)"
+        )
     return session
 
 
@@ -48,7 +51,10 @@ def _session_out(
     db: Session, cache: twin.TwinCache, manager: PlaybackManager, s: PlaybackSession
 ) -> SessionOut:
     loaded = twin.load_run(db, cache, s.run_id)
+    playing = s.playing
     state = twin.state_at(loaded, manager.current_time(s))
+    if s.playing != playing:  # reached the end while playing: keep it stopped there
+        manager.save(s)
     return SessionOut(
         id=s.id,
         run_id=s.run_id,
@@ -118,6 +124,7 @@ def control_session(
     session = _session(manager, session_id)
     loaded = twin.load_run(db, cache, session.run_id)
     twin.control(manager, session, loaded, payload.action, payload.time_h, payload.speed)
+    manager.save(session)
     return _session_out(db, cache, manager, session)
 
 

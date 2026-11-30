@@ -1,0 +1,31 @@
+# Allowlist: only what the two Vercel services build from is uploaded by `vercel deploy`.
+# Never uploaded: .env* (secrets), data/ (SQLite database, model files), virtualenvs,
+# node_modules, build outputs, tests, launcher and local tooling.
+/*
+!/vercel.json
+!/vercel_app.py
+!/.python-version
+!/pyproject.toml
+!/README.md
+!/backend
+!/intelligence
+!/analytics
+!/frontend
+
+# inside the allowed folders
+**/.env
+**/.env.*
+!/frontend/.env.example
+**/__pycache__
+**/*.pyc
+**/*.db
+**/.pytest_cache
+/frontend/node_modules
+/frontend/dist
+/frontend/test-results
+/frontend/playwright-report
+/frontend/e2e
+/frontend/Dockerfile
+/frontend/nginx.conf
+/backend/Dockerfile
+/backend/start-production.sh

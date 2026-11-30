@@ -2,10 +2,12 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { DatasetPicker, useCurrentDataset } from "../../components/common/DatasetPicker";
+import { EmptyState } from "../../components/common/EmptyState";
+import { Icon } from "../../components/common/Icon";
 import { PageHeader } from "../../components/common/PageHeader";
 import { Panel } from "../../components/common/Panel";
 import { StatusPill } from "../../components/common/StatusPill";
-import { ErrorBanner, Field, NumberInput, btn, inputCls } from "../../components/common/ui";
+import { ErrorBanner, Field, NumberInput, Spinner, btn, inputCls } from "../../components/common/ui";
 import { fmt, pairedDifference, summarize, type Summary } from "../../lib/stats";
 import { optimizationApi, simulationApi } from "../../services/resources";
 import type { SimulationRunDetail } from "../../types/simulation";
@@ -71,11 +73,17 @@ export function SimulationPage() {
         actions={<DatasetPicker />}
       />
       {dataset ? <Lab key={dataset.id} datasetId={dataset.id} /> : (
-        <Panel title="No dataset selected"><p className="text-sm text-muted">Generate a dataset first.</p></Panel>
+        <EmptyState icon="database" title="No dataset selected" description="Generate a dataset first." />
       )}
     </>
   );
 }
+
+/** Scenario identity colours: A = navy, B = teal (used as edges and badges, never for values). */
+const SCENARIO_STYLE: Record<string, { edge: string; badge: string }> = {
+  a: { edge: "border-t-navy-800", badge: "bg-navy-800 text-white" },
+  b: { edge: "border-t-accent-600", badge: "bg-accent-600 text-white" },
+};
 
 function ScenarioEditor({ id, title, value, onChange, datasetId }: {
   id: string; title: string; value: ScenarioParams; onChange: (p: ScenarioParams) => void; datasetId: number;
@@ -88,8 +96,11 @@ function ScenarioEditor({ id, title, value, onChange, datasetId }: {
   });
   const usable = (plans.data?.items ?? []).filter((r) => r.objective_value !== null);
   return (
-    <fieldset className="space-y-2 rounded-md border border-line p-3">
-      <legend className="px-1 text-xs font-semibold text-ink">{title}</legend>
+    <fieldset className={`min-w-0 space-y-3 rounded-lg border border-t-[3px] border-line bg-panel p-4 pt-3 ${SCENARIO_STYLE[id]?.edge ?? ""}`}>
+      <legend className="flex items-center gap-2 px-1 font-display text-title font-semibold text-navy-950">
+        <span className={`inline-flex h-6 w-6 items-center justify-center rounded-md text-xs font-semibold ${SCENARIO_STYLE[id]?.badge ?? ""}`} aria-hidden="true">{id.toUpperCase()}</span>
+        {title}
+      </legend>
       <Field label="Preset" htmlFor={`${id}-preset`}>
         <select id={`${id}-preset`} className={inputCls} defaultValue=""
                 onChange={(e) => e.target.value && onChange({ ...BASE_PARAMS, ...PRESETS[e.target.value]!.params })}>
@@ -97,7 +108,7 @@ function ScenarioEditor({ id, title, value, onChange, datasetId }: {
           {Object.entries(PRESETS).map(([k, p]) => <option key={k} value={k}>{p.label}</option>)}
         </select>
       </Field>
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <Field label="Berth strategy" htmlFor={`${id}-strategy`}>
           <select id={`${id}-strategy`} className={inputCls} value={value.strategy} onChange={(e) => set("strategy", e.target.value as ScenarioParams["strategy"])}>
             <option value="FIFO">FIFO</option><option value="PRIORITY">PRIORITY</option>
@@ -127,7 +138,7 @@ function ScenarioEditor({ id, title, value, onChange, datasetId }: {
         <Field label="Initial yard backlog" htmlFor={`${id}-backlog`} hint="share of capacity, 0–1">
           <NumberInput id={`${id}-backlog`} value={value.initial_backlog_ratio} min={0} max={1} onChange={(v) => set("initial_backlog_ratio", v)} />
         </Field>
-        <label className="mt-5 flex items-center gap-2 text-xs text-ink">
+        <label className="flex items-center gap-2 self-center text-sm text-ink sm:mt-5 sm:self-start">
           <input type="checkbox" checked={value.allow_yard_overflow} onChange={(e) => set("allow_yard_overflow", e.target.checked)} />
           Allow yard overflow
         </label>
@@ -183,24 +194,32 @@ function Lab({ datasetId }: { datasetId: number }) {
 
   return (
     <div className="space-y-6">
-      <Panel title="Scenario builder" subtitle="Each replication is a full, verified simulation run stored in the database.">
-        <div className="grid gap-4 lg:grid-cols-2">
+      <Panel tone="primary" title="Scenario builder" subtitle="Each replication is a full, verified simulation run stored in the database."
+             actions={
+               <label className="flex cursor-pointer items-center gap-2 rounded-md border border-line px-3 py-1.5 text-sm font-medium text-navy-900 hover:bg-navy-50">
+                 <input type="checkbox" checked={useB} onChange={(e) => setUseB(e.target.checked)} /> Compare with scenario B
+               </label>
+             }>
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           <ScenarioEditor id="a" title="Scenario A" value={a} onChange={setA} datasetId={datasetId} />
-          <div>
-            <label className="mb-2 flex items-center gap-2 text-sm text-ink">
-              <input type="checkbox" checked={useB} onChange={(e) => setUseB(e.target.checked)} /> Compare with scenario B
-            </label>
-            {useB && <ScenarioEditor id="b" title="Scenario B" value={b} onChange={setB} datasetId={datasetId} />}
+          {useB ? <ScenarioEditor id="b" title="Scenario B" value={b} onChange={setB} datasetId={datasetId} /> : (
+            <div className="flex items-center justify-center rounded-lg border border-dashed border-line-strong bg-navy-50/70 p-6 text-center text-sm text-muted">
+              Scenario B is off: replications of A are reported alone, without a paired comparison.
+            </div>
+          )}
+        </div>
+        <div className="mt-5 flex flex-wrap items-end gap-3 rounded-lg border border-line bg-navy-50 p-3">
+          <div className="w-32"><Field label="Replications" htmlFor="lab-reps" hint="1–30 per scenario"><NumberInput id="lab-reps" value={reps} min={1} max={30} step="1" onChange={setReps} /></Field></div>
+          <div className="w-40"><Field label="First seed" htmlFor="lab-seed" hint="seeds first … first + n − 1"><NumberInput id="lab-seed" value={seed} min={0} step="1" onChange={setSeed} /></Field></div>
+          <div className="mb-5 flex flex-1 flex-wrap items-center justify-end gap-3">
+            {missingPlan && <p className="text-xs text-warn">Choose a plan for the OPTIMIZED scenario.</p>}
+            <button type="button" className={btn.primary} onClick={() => void run()} disabled={progress !== null || missingPlan}>
+              {progress ? <Spinner /> : <Icon name="play" className="h-4 w-4" strokeWidth={2.25} />}
+              {progress ? `Running ${progress.done}/${progress.total}…` : "Run replications"}
+            </button>
           </div>
         </div>
-        <div className="mt-4 flex flex-wrap items-end gap-3">
-          <Field label="Replications" htmlFor="lab-reps" hint="1–30 per scenario"><NumberInput id="lab-reps" value={reps} min={1} max={30} step="1" onChange={setReps} /></Field>
-          <Field label="First seed" htmlFor="lab-seed" hint="seeds first … first + n − 1"><NumberInput id="lab-seed" value={seed} min={0} step="1" onChange={setSeed} /></Field>
-          <button type="button" className={btn.primary} onClick={() => void run()} disabled={progress !== null || missingPlan}>
-            {progress ? `Running ${progress.done}/${progress.total}…` : "Run replications"}
-          </button>
-        </div>
-        {progress && <progress className="mt-3 w-full" value={progress.done} max={progress.total} aria-label="Simulation progress" />}
+        {progress && <progress className="mt-3 h-1.5 w-full" value={progress.done} max={progress.total} aria-label="Simulation progress" />}
         <div className="mt-3"><ErrorBanner error={error} title="A simulation run failed" /></div>
       </Panel>
       {results && results.a.length > 0 && <LabResults a={results.a} b={results.b} />}
@@ -218,13 +237,13 @@ export function LabResults({ a, b }: { a: SimulationRunDetail[]; b: SimulationRu
   const paired = b.length === a.length && b.length > 0;
   return (
     <Panel title="Results" subtitle={`${a.length} replication(s) per scenario · mean [95% t-interval]${paired ? " · Δ = B − A, paired by seed" : ""}`}>
-      <div className="overflow-x-auto">
+      <div className="relative overflow-x-auto rounded-md border border-line">
         <table className="w-full text-sm">
           <caption className="sr-only">Replication results</caption>
           <thead>
-            <tr className="border-b border-line text-left text-xs text-muted">
-              <th scope="col" className="pb-2">KPI</th><th scope="col" className="pb-2 text-right">Scenario A</th>
-              {paired && <><th scope="col" className="pb-2 text-right">Scenario B</th><th scope="col" className="pb-2 text-right">Δ (B − A)</th><th scope="col" className="pb-2 text-right">Conclusion</th></>}
+            <tr className="border-b border-line bg-navy-50 text-left text-xs text-navy-800">
+              <th scope="col" className="px-3 py-2 font-semibold">KPI</th><th scope="col" className="px-3 py-2 text-right font-semibold">Scenario A</th>
+              {paired && <><th scope="col" className="px-3 py-2 text-right font-semibold">Scenario B</th><th scope="col" className="px-3 py-2 text-right font-semibold">Δ (B − A), interval vs 0</th><th scope="col" className="px-3 py-2 text-right font-semibold">Conclusion</th></>}
             </tr>
           </thead>
           <tbody>
@@ -234,13 +253,13 @@ export function LabResults({ a, b }: { a: SimulationRunDetail[]; b: SimulationRu
               const d = paired ? pairedDifference(va, vb) : null;
               const significant = d && d.low !== null && d.high !== null && (d.low > 0 || d.high < 0);
               return (
-                <tr key={k.metric} className="border-b border-line/60">
-                  <th scope="row" className="py-1.5 text-left font-medium">{k.label} ({k.unit})</th>
-                  <td className="text-right tabular-nums">{ci(summarize(va))}</td>
+                <tr key={k.metric} className="border-b border-line/70 last:border-0">
+                  <th scope="row" className="whitespace-nowrap px-3 py-2 text-left font-medium text-navy-950">{k.label} ({k.unit})</th>
+                  <td className="whitespace-nowrap px-3 text-right tabular-nums">{ci(summarize(va))}</td>
                   {paired && <>
-                    <td className="text-right tabular-nums">{ci(summarize(vb))}</td>
-                    <td className="text-right tabular-nums">{ci(d)}</td>
-                    <td className="text-right">{d && d.low !== null ? (significant ? <StatusPill tone="warn" label="differs" /> : <StatusPill tone="neutral" label="no significant difference" />) : "n < 2"}</td>
+                    <td className="whitespace-nowrap px-3 text-right tabular-nums">{ci(summarize(vb))}</td>
+                    <td className="px-3"><div className="flex items-center justify-end gap-3"><span className="whitespace-nowrap tabular-nums">{ci(d)}</span><IntervalMark s={d} significant={!!significant} /></div></td>
+                    <td className="px-3 text-right">{d && d.low !== null ? (significant ? <StatusPill tone="warn" label="differs" /> : <StatusPill tone="neutral" label="no significant difference" />) : "n < 2"}</td>
                   </>}
                 </tr>
               );
@@ -252,9 +271,9 @@ export function LabResults({ a, b }: { a: SimulationRunDetail[]; b: SimulationRu
         95% intervals use Student&apos;s t with n − 1 degrees of freedom; with few replications they are wide. A significant Δ means the
         interval excludes 0 for this synthetic model, not a prediction for the real port.
       </p>
-      <details className="mt-3 text-sm">
-        <summary className="cursor-pointer text-accent-700">Individual runs</summary>
-        <ul className="mt-2 grid gap-1 sm:grid-cols-2">
+      <details className="mt-3 rounded-md border border-line px-3 py-2 text-sm">
+        <summary className="cursor-pointer font-medium text-accent-700">Individual runs</summary>
+        <ul className="mt-2 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
           {[...a.map((r) => ["A", r] as const), ...b.map((r) => ["B", r] as const)].map(([s, r]) => (
             <li key={r.id} className="text-xs">
               {s} · run #{r.id} · seed {r.random_seed} · {r.status} ·{" "}
@@ -265,4 +284,21 @@ export function LabResults({ a, b }: { a: SimulationRunDetail[]; b: SimulationRu
       </details>
     </Panel>
   );  // prettier-ignore
+}
+
+/**
+ * Forest-plot mark for a paired difference: the 95% interval against a zero line, on a scale
+ * symmetric around 0 for that KPI. Decorative (the numbers are in the same cell): aria-hidden.
+ */
+function IntervalMark({ s, significant }: { s: Summary | null; significant: boolean }) {
+  if (!s || s.low === null || s.high === null || !Number.isFinite(s.mean)) return <span className="inline-block w-24" aria-hidden="true" />;
+  const m = Math.max(Math.abs(s.low), Math.abs(s.high), 1e-9) * 1.1;
+  const x = (v: number) => 48 + (v / m) * 44;
+  return (
+    <svg width={96} height={16} viewBox="0 0 96 16" aria-hidden="true" className="shrink-0">
+      <line x1={48} x2={48} y1={1} y2={15} className="stroke-navy-300" strokeWidth={1} strokeDasharray="2 2" />
+      <line x1={x(s.low)} x2={x(s.high)} y1={8} y2={8} className={significant ? "stroke-navy-800" : "stroke-steel-400"} strokeWidth={2.5} strokeLinecap="round" />
+      <circle cx={x(s.mean)} cy={8} r={3.5} className={significant ? "fill-navy-800 stroke-panel" : "fill-steel-400 stroke-panel"} strokeWidth={1.5} />
+    </svg>
+  );
 }

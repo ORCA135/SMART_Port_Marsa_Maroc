@@ -2,9 +2,11 @@ import { useQueries, useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { TimeChart } from "../../components/charts/charts";
 import { DatasetPicker, useCurrentDataset } from "../../components/common/DatasetPicker";
+import { EmptyState, Skeleton } from "../../components/common/EmptyState";
+import { Icon } from "../../components/common/Icon";
 import { PageHeader } from "../../components/common/PageHeader";
 import { Panel } from "../../components/common/Panel";
-import { StatusPill } from "../../components/common/StatusPill";
+import { StatusPill, Tag } from "../../components/common/StatusPill";
 import { ErrorBanner, btn, inputCls, utc } from "../../components/common/ui";
 import { deriveAlerts } from "../../lib/alerts";
 import { fmt, summarize } from "../../lib/stats";
@@ -62,7 +64,7 @@ export function AnalyticsPage() {
         actions={<DatasetPicker />}
       />
       {dataset ? <Analytics key={dataset.id} datasetId={dataset.id} /> : (
-        <Panel title="No dataset selected"><p className="text-sm text-muted">Generate a dataset first.</p></Panel>
+        <EmptyState icon="database" title="No dataset selected" description="Generate a dataset first." />
       )}
     </>
   );
@@ -84,24 +86,38 @@ function Analytics({ datasetId }: { datasetId: number }) {
     return base.includes(id) ? base.filter((x) => x !== id) : [...base, id];
   });  // prettier-ignore
 
-  if (runs.isPending) return <p role="status" className="text-sm text-muted">Loading runs…</p>;
+  if (runs.isPending) return <Skeleton label="Loading runs…" rows={6} />;
   if (runs.isError) return <ErrorBanner error={runs.error} />;
   if (runs.data.items.length === 0) {
-    return <Panel title="No completed run"><p className="text-sm text-muted">Run simulations in the Simulation &amp; What-if Lab first.</p></Panel>;
+    return <EmptyState icon="analytics" title="No completed run" description="Run simulations in the Simulation & What-if Lab first." />;
   }
+  const strategies = [...new Set(runs.data.items.map((r) => r.strategy))];
   return (
     <div className="space-y-6">
-      <Panel title="Runs" subtitle="Tick the runs to compare (default: the 5 most recent)">
-        <ul className="flex flex-wrap gap-2">
-          {runs.data.items.map((r) => (
-            <li key={r.id}>
-              <label className={`flex cursor-pointer items-center gap-1.5 rounded-md border px-2 py-1 text-xs ${ids.includes(r.id) ? "border-accent-500 bg-accent-50" : "border-line"}`}>
-                <input type="checkbox" checked={ids.includes(r.id)} onChange={() => toggle(r.id)} />
-                #{r.id} {r.strategy} seed {r.random_seed}
-              </label>
-            </li>
+      <Panel title="Runs" subtitle={`Tick the runs to compare (default: the 5 most recent) · ${ids.length} selected`}>
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+          {strategies.map((strategy) => (
+            <fieldset key={strategy} className="min-w-0 rounded-md border border-line">
+              <legend className="sr-only">{strategy} runs</legend>
+              <p className="flex items-center justify-between border-b border-line bg-navy-50 px-3 py-1.5 text-xs font-semibold text-navy-800" aria-hidden="true">
+                <Tag>{strategy}</Tag>
+                <span className="font-medium text-muted">{runs.data.items.filter((r) => r.strategy === strategy).length} runs</span>
+              </p>
+              <ul className="max-h-48 divide-y divide-line/70 overflow-y-auto">
+                {runs.data.items.filter((r) => r.strategy === strategy).map((r) => (
+                  <li key={r.id}>
+                    <label className={`flex cursor-pointer items-center gap-2.5 px-3 py-1.5 text-sm transition-colors ${ids.includes(r.id) ? "bg-accent-50/70" : "hover:bg-navy-50"}`}>
+                      <input type="checkbox" checked={ids.includes(r.id)} onChange={() => toggle(r.id)} />
+                      <span className="font-medium tabular-nums text-navy-950">#{r.id}</span>
+                      <span className="sr-only">{r.strategy}</span>
+                      <span className="ml-auto text-xs tabular-nums text-muted">seed {r.random_seed}</span>
+                    </label>
+                  </li>
+                ))}
+              </ul>
+            </fieldset>
           ))}
-        </ul>
+        </div>
       </Panel>
       {loaded.length > 0 && <Comparison runs={loaded} />}
       {loaded.length > 0 && <GroupedIntervals runs={loaded} />}
@@ -118,28 +134,29 @@ function Comparison({ runs }: { runs: SimulationRunDetail[] }) {
     ...COMPARE_KPIS.map((m) => [m, unit(m), ...runs.map((r) => value(r, m))]),
   ]));  // prettier-ignore
   return (
-    <Panel title="KPI comparison" subtitle="One column per run; synthetic results"
-           actions={<button type="button" className={btn.secondary} onClick={exportCsv}>Export CSV</button>}>
-      <div className="overflow-x-auto">
+    <Panel tone="primary" title="KPI comparison" subtitle="One column per run; synthetic results"
+           actions={<button type="button" className={btn.secondary} onClick={exportCsv}><Icon name="download" className="h-4 w-4" />Export CSV</button>}>
+      <div className="relative overflow-x-auto rounded-md border border-line">
         <table className="w-full text-sm">
           <caption className="sr-only">KPI comparison</caption>
-          <thead><tr className="border-b border-line text-left text-xs text-muted"><th scope="col" className="pb-2">KPI</th>
-            {runs.map((r) => <th key={r.id} scope="col" className="pb-2 text-right">#{r.id} {r.strategy}<br /><span className="font-normal">seed {r.random_seed}</span></th>)}</tr></thead>
+          <thead><tr className="border-b border-line bg-navy-50 text-left text-xs text-navy-800"><th scope="col" className="px-3 py-2 font-semibold">KPI</th>
+            {runs.map((r) => <th key={r.id} scope="col" className="whitespace-nowrap px-3 py-2 text-right font-semibold">#{r.id} {r.strategy}<br /><span className="font-normal text-muted">seed {r.random_seed}</span></th>)}</tr></thead>
           <tbody>{COMPARE_KPIS.map((m) => (
-            <tr key={m} className="border-b border-line/60"><th scope="row" className="py-1 text-left font-normal">{kpiLabel(m)} <span className="text-muted">({unit(m)})</span></th>
-              {runs.map((r) => <td key={r.id} className="text-right tabular-nums">{fmt(value(r, m), 2)}</td>)}</tr>
+            <tr key={m} className="border-b border-line/70 last:border-0 hover:bg-accent-50/40"><th scope="row" className="whitespace-nowrap px-3 py-1.5 text-left font-normal text-navy-950">{kpiLabel(m)} <span className="text-muted">({unit(m)})</span></th>
+              {runs.map((r) => <td key={r.id} className="px-3 text-right tabular-nums">{fmt(value(r, m), 2)}</td>)}</tr>
           ))}</tbody>
         </table>
       </div>
-      <div className="mt-4 grid gap-3 md:grid-cols-2">
+      <h3 className="mb-2 mt-5 text-xs font-semibold text-navy-800">Bottlenecks (alert rules applied to each run)</h3>
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
         {runs.slice(0, 4).map((r) => {
           const alerts = deriveAlerts(r.kpis);
           return (
             <div key={r.id} className="rounded-md border border-line p-3">
-              <p className="mb-1 text-xs font-semibold">Bottlenecks in run #{r.id}</p>
+              <p className="mb-2 text-xs font-semibold text-navy-900">Bottlenecks in run #{r.id}</p>
               {alerts.length === 0 ? <p className="text-xs text-muted">No rule triggered.</p> : (
-                <ul className="space-y-1">{alerts.map((a) => (
-                  <li key={a.id} className="text-xs"><StatusPill tone={a.level} label={a.title} /> <span className="text-ink">{a.explanation}</span></li>
+                <ul className="space-y-2">{alerts.map((a) => (
+                  <li key={a.id} className="text-xs"><StatusPill tone={a.level} label={a.title} /> <span className="mt-0.5 block text-ink">{a.explanation}</span></li>
                 ))}</ul>
               )}
             </div>
@@ -164,18 +181,18 @@ function GroupedIntervals({ runs }: { runs: SimulationRunDetail[] }) {
   };
   return (
     <Panel title="Replication groups" subtitle="Runs with identical dataset, strategy and parameters (seed excepted) are pooled: mean [95% t-interval]">
-      <div className="overflow-x-auto">
+      <div className="relative overflow-x-auto rounded-md border border-line">
         <table className="w-full text-sm">
           <caption className="sr-only">Replication groups</caption>
-          <thead><tr className="border-b border-line text-left text-xs text-muted"><th scope="col" className="pb-2">Group</th><th scope="col" className="pb-2 text-right">n</th>
-            {metrics.map((m) => <th key={m} scope="col" className="pb-2 text-right">{kpiLabel(m)} ({m.endsWith("_h") ? "h" : m.endsWith("_pct") ? "%" : "moves"})</th>)}</tr></thead>
+          <thead><tr className="border-b border-line bg-navy-50 text-left text-xs text-navy-800"><th scope="col" className="px-3 py-2 font-semibold">Group</th><th scope="col" className="px-3 py-2 text-right font-semibold">n</th>
+            {metrics.map((m) => <th key={m} scope="col" className="whitespace-nowrap px-3 py-2 text-right font-semibold">{kpiLabel(m)} ({m.endsWith("_h") ? "h" : m.endsWith("_pct") ? "%" : "moves"})</th>)}</tr></thead>
           <tbody>{groups.map((g) => (
-            <tr key={g[0]!.id} className="border-b border-line/60">
-              <th scope="row" className="py-1 text-left font-normal">{describe(g[0]!)}<br /><span className="text-xs text-muted">runs {g.map((r) => `#${r.id}`).join(", ")}</span></th>
-              <td className="text-right tabular-nums">{g.length}</td>
+            <tr key={g[0]!.id} className="border-b border-line/70 last:border-0">
+              <th scope="row" className="px-3 py-2 text-left font-medium text-navy-950">{describe(g[0]!)}<br /><span className="text-xs font-normal text-muted">runs {g.map((r) => `#${r.id}`).join(", ")}</span></th>
+              <td className="px-3 text-right tabular-nums">{g.length}</td>
               {metrics.map((m) => {
                 const s = summarize(g.map((r) => r.kpis.find((k) => k.metric === m)?.value ?? Number.NaN));
-                return <td key={m} className="text-right tabular-nums">{s ? (s.low === null ? fmt(s.mean, 2) : `${fmt(s.mean, 2)} [${fmt(s.low, 2)}, ${fmt(s.high, 2)}]`) : "—"}</td>;
+                return <td key={m} className="whitespace-nowrap px-3 text-right tabular-nums">{s ? (s.low === null ? fmt(s.mean, 2) : `${fmt(s.mean, 2)} [${fmt(s.low, 2)}, ${fmt(s.high, 2)}]`) : "—"}</td>;
               })}
             </tr>
           ))}</tbody>
@@ -200,20 +217,20 @@ function TimeseriesPanel({ runs }: { runs: SimulationRunDetail[] }) {
            actions={
              <div className="flex gap-2">
                <label className="sr-only" htmlFor="ts-run">Run</label>
-               <select id="ts-run" className={`${inputCls} w-28`} value={id} onChange={(e) => setRunId(Number(e.target.value))}>
+               <select id="ts-run" className={`${inputCls} w-28!`} value={id} onChange={(e) => setRunId(Number(e.target.value))}>
                  {runs.map((r) => <option key={r.id} value={r.id}>Run #{r.id}</option>)}
                </select>
                <label className="sr-only" htmlFor="ts-bucket">Bucket size (simulated hours)</label>
-               <select id="ts-bucket" className={`${inputCls} w-24`} value={bucket} onChange={(e) => setBucket(Number(e.target.value))}>
+               <select id="ts-bucket" className={`${inputCls} w-24!`} value={bucket} onChange={(e) => setBucket(Number(e.target.value))}>
                  {[6, 12, 24, 48].map((b) => <option key={b} value={b}>{b} h</option>)}
                </select>
-               {ts.data && <button type="button" className={btn.secondary} onClick={() => download(`run_${id}_timeseries.csv`, toCsv([
-                 Object.keys(ts.data.rows[0] ?? {}), ...ts.data.rows.map((r) => Object.values(r) as (number | null)[])]))}>CSV</button>}
+               {ts.data && <button type="button" className={btn.secondary} aria-label="Download CSV" onClick={() => download(`run_${id}_timeseries.csv`, toCsv([
+                 Object.keys(ts.data.rows[0] ?? {}), ...ts.data.rows.map((r) => Object.values(r) as (number | null)[])]))}><Icon name="download" className="h-4 w-4" />CSV</button>}
              </div>
            }>
       {ts.isError && <ErrorBanner error={ts.error} />}
-      {ts.isPending ? <p role="status" className="text-sm text-muted">Loading…</p> : (
-        <div className="grid gap-6 lg:grid-cols-2">
+      {ts.isPending ? <Skeleton label="Loading…" rows={8} /> : (
+        <div className="grid grid-cols-1 gap-x-8 gap-y-8 lg:grid-cols-2">
           <TimeChart title="Moves handled per bucket" data={rows} xKey="t" xLabel="Simulated hour" unit="moves" series={[{ key: "moves", label: "Moves" }]} />
           <TimeChart title="Queue and berth use (time-weighted means)" data={rows} xKey="t" xLabel="Simulated hour" unit="count"
                      series={[{ key: "avg_queue", label: "Vessels waiting" }, { key: "avg_berths_occupied", label: "Berths occupied" }, { key: "avg_cranes_down", label: "Cranes down" }]} />

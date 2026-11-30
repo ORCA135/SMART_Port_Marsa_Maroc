@@ -1,4 +1,4 @@
-/** Minimal stroke icon set (24×24 grid) — avoids pulling in an icon library. */
+/** Stroke icon set on a 24×24 grid, drawn in one style (1.75 stroke, round caps); no icon library. */
 const PATHS = {
   overview: "M3 13h8V3H3zM13 21h8V11h-8zM13 3v6h8V3zM3 21h8v-6H3z",
   operations: "M3 7h18M3 12h18M3 17h18M7 3v4M17 17v4",
@@ -12,21 +12,44 @@ const PATHS = {
   collapse: "M15 18l-6-6 6-6",
   expand: "M9 18l6-6-6-6",
   info: "M12 16v-4M12 8h.01M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z",
+  menu: "M4 6h16M4 12h16M4 18h16",
+  close: "M6 6l12 12M18 6L6 18",
+  check: "M5 12.5l4.5 4.5L19 7.5",
+  warning: "M12 4L2.5 20h19zM12 10v4.5M12 17.2h.01",
+  error: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM15 9l-6 6M9 9l6 6",
+  lock: "M6 11h12v10H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3",
+  database: "M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3zM4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3",
+  play: "M7 4.5v15l12-7.5z",
+  pause: "M8 5v14M16 5v14",
+  previous: "M18 6l-7 6 7 6M7 6v12",
+  next: "M6 6l7 6-7 6M17 6v12",
+  download: "M12 4v11M7 10l5 5 5-5M5 20h14",
+  refresh: "M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7",
+  plus: "M12 5v14M5 12h14",
+  vessel: "M3 15h18l-2.5 5h-13zM6 15v-4h12v4M9 11V7h3v4",
+  crane: "M5 21V8M5 8h15M9 8V4M5 4h4M17 8v5M15 13h4M3 21h6",
+  anchor: "M12 7a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM12 7v14M5 13a7 7 0 0 0 14 0M8 10h8",
+  clock: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 7v5l3 2",
 } as const;
 
 export type IconName = keyof typeof PATHS;
 
-export function Icon({ name, className = "h-5 w-5" }: { name: IconName; className?: string }) {
+export function Icon({ name, className = "h-5 w-5", strokeWidth = 1.75 }: {
+  name: IconName;
+  className?: string;
+  strokeWidth?: number;
+}) {
   return (
     <svg
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth={1.75}
+      strokeWidth={strokeWidth}
       strokeLinecap="round"
       strokeLinejoin="round"
       className={className}
       aria-hidden="true"
+      focusable="false"
     >
       <path d={PATHS[name]} />
     </svg>

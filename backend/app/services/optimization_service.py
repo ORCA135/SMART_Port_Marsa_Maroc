@@ -14,6 +14,7 @@ from pydantic import ValidationError
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.config import Settings
 from app.core.errors import NotFoundError, UnprocessableError
 from app.models import KPIResult, OptimizationRun
 from app.schemas.optimization import OptimizationRequest
@@ -62,9 +63,23 @@ def build_config(request: OptimizationRequest, base_cfg) -> PlanningConfig:
         ) from exc
 
 
-def run_optimization(db: Session, request: OptimizationRequest) -> OptimizationRun:
+def enforce_solver_cap(cfg: PlanningConfig, settings: Settings | None) -> None:
+    """Refuse (never silently shorten) a time limit above this deployment's cap."""
+    cap = settings.solver_time_cap_s if settings is not None else None
+    if cap is not None and cfg.time_limit_s > cap:
+        raise UnprocessableError(
+            f"time_limit_s {cfg.time_limit_s:g} s exceeds this deployment's limit of {cap:g} s "
+            "per solver phase (MAX_SOLVER_TIME_S)",
+            details=[{"loc": ["parameters", "time_limit_s"], "msg": f"must be <= {cap:g}"}],
+        )
+
+
+def run_optimization(
+    db: Session, request: OptimizationRequest, settings: Settings | None = None
+) -> OptimizationRun:
     dataset = get_dataset(db, request.dataset_id)
     cfg = build_config(request, dataset_config(dataset))
+    enforce_solver_cap(cfg, settings)
     records = load_records(db, dataset)
 
     run = OptimizationRun(

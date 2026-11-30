@@ -1,6 +1,6 @@
 import type { DatasetDetail, Dataset, MLModel, OptimizationRun, OptimizationRunDetail, RunPredictions, Timeseries } from "../types/models";
 import type { Page, SimulationRunDetail } from "../types/simulation";
-import { API_BASE, ApiError, apiGet, apiSend } from "./apiClient";
+import { API_BASE, ApiError, apiGet, apiSend, operatorHeaders } from "./apiClient";
 
 export type Query = Record<string, string | number | boolean | null | undefined>;
 
@@ -31,7 +31,7 @@ export const datasetService = {
   importCsv: async (id: number, entity: string, csv: string) => {
     const response = await fetch(`${API_BASE}/datasets/${id}/import/${entity}`, {
       method: "POST",
-      headers: { "Content-Type": "text/csv", Accept: "application/json" },
+      headers: { "Content-Type": "text/csv", Accept: "application/json", ...operatorHeaders() },
       body: csv,
     });
     const body = await response.json().catch(() => null);

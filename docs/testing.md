@@ -41,6 +41,16 @@ cluster on port 54329.
 | End-to-end (Edge) | **1 passed**: the full workflow in about 32 s |
 | Python lint / format | clean |
 
+## Results after the deployment preparation (access control, production settings)
+
+| Suite | Result |
+|---|---|
+| Backend (SQLite + PostgreSQL) | **353 passed, 1 skipped** (the same SQLite variant as above). New: `tests/unit/test_deployment_config.py`, `tests/integration/test_access_control.py` |
+| Frontend component tests | **64 passed** (14 files). New: `OperatorAccess.test.tsx` |
+| Frontend typecheck / build | clean / OK |
+| End-to-end (Edge) | **1 passed** (development mode, write protection off) |
+| Production rehearsal (local) | `APP_ENV=production` API on a separate PostgreSQL database plus a production frontend build, cross-origin: migrations on an empty database; docs 404; anonymous write 401 with CORS headers; wrong token 403; `demo.py` with the token completed in 83 s without any 429; limits refused with 422; browser sign-in, write, sign-out; token absent from logs, bundle and web storage |
+
 ## Bugs found by the Milestone 8 integration work (all fixed, each with a regression test)
 
 | Found by | Bug | Fix |

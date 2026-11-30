@@ -8,6 +8,7 @@ from __future__ import annotations
 from fastapi import APIRouter
 
 from app.api.routes import (
+    auth,
     datasets,
     digital_twin,
     health,
@@ -21,6 +22,7 @@ from app.api.routes import (
 
 api_router = APIRouter()
 api_router.include_router(health.router)
+api_router.include_router(auth.router)
 api_router.include_router(datasets.datasets_router)
 api_router.include_router(datasets.generation_router)
 api_router.include_router(vessels.vessels_router)

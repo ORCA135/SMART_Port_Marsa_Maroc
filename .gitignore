@@ -28,6 +28,7 @@ data/processed/*
 data/synthetic/*
 data/models/*
 data/postgres/
+data/backups/
 data/*.log
 !data/**/.gitkeep
 
@@ -57,3 +58,5 @@ pgdata/
 *.pem
 *.key
 *.p12
+.vercel
+.env*

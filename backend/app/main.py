@@ -18,11 +18,14 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app import __version__
 from app.api.router import api_router
-from app.core.config import Settings, TaskMode, get_settings
+from app.core.config import Settings, TaskMode, TwinSessionStore, get_settings
 from app.core.errors import REQUEST_ID_HEADER, register_exception_handlers
+from app.core.frontend import mount_frontend
 from app.core.logging import configure_logging
+from app.core.security import AccessGuard
 from app.database.session import Database
 from app.services.digital_twin_service import TwinCache
+from app.services.playback_store import DatabasePlaybackManager
 from intelligence.digital_twin.synchronization.playback import PlaybackManager
 
 logger = logging.getLogger("app")
@@ -35,10 +38,20 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         logger.info(
-            "startup env=%s db_backend=%s task_mode=%s",
+            "startup env=%s db_backend=%s task_mode=%s model_storage=%s twin_sessions=%s",
             settings.app_env.value,
             settings.database_backend,
             settings.task_mode.value,
+            settings.model_storage.value,
+            settings.twin_session_store.value,
+        )
+        logger.info(
+            "security write_protection=%s rate_limits=%s docs=%s solver_cap_s=%s episodes_cap=%s",
+            settings.protect_writes,
+            settings.apply_rate_limits,
+            settings.show_docs,
+            settings.solver_time_cap_s,
+            settings.training_episodes_cap,
         )
         if settings.task_mode is TaskMode.CELERY:
             logger.warning(
@@ -57,16 +70,25 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "Port of Casablanca. All data is synthetic; this is not a live connection to "
             "Marsa Maroc systems."
         ),
-        openapi_url=f"{settings.api_v1_prefix}/openapi.json",
-        docs_url=f"{settings.api_v1_prefix}/docs",
-        redoc_url=f"{settings.api_v1_prefix}/redoc",
+        # documentation is public in development, off by default in production (DOCS_ENABLED)
+        openapi_url=f"{settings.api_v1_prefix}/openapi.json" if settings.show_docs else None,
+        docs_url=f"{settings.api_v1_prefix}/docs" if settings.show_docs else None,
+        redoc_url=f"{settings.api_v1_prefix}/redoc" if settings.show_docs else None,
         lifespan=lifespan,
         debug=False,  # never render debug tracebacks to clients
     )
     app.state.settings = settings
     app.state.database = Database(settings)
     app.state.twin_cache = TwinCache()  # per-instance replay cache (in memory)
-    app.state.playback = PlaybackManager()  # per-instance playback sessions (in memory)
+    if settings.twin_session_store is TwinSessionStore.DATABASE:  # shared by every instance
+        app.state.playback = DatabasePlaybackManager(app.state.database.session_factory)
+    else:
+        app.state.playback = PlaybackManager()  # per-instance playback sessions (in memory)
+
+    # Write protection and rate limits. Registered before CORS, so CORS wraps it: a refused
+    # request still carries the CORS headers and the browser can read the explanation.
+    app.state.access_guard = AccessGuard(settings)
+    app.middleware("http")(app.state.access_guard)
 
     app.add_middleware(
         CORSMiddleware,
@@ -97,6 +119,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     register_exception_handlers(app)
     app.include_router(api_router, prefix=settings.api_v1_prefix)
+    if settings.frontend_dist:  # local desktop use (Tkinter launcher); registered after the API
+        mount_frontend(app, settings.frontend_dist, settings.api_v1_prefix)
     return app
 
 

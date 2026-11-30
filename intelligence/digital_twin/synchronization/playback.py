@@ -4,6 +4,8 @@ A session maps real elapsed time to simulated time:
 ``sim_time = cursor + (clock() - anchor) * speed`` while playing (speed = simulated hours per
 real second), clamped to [0, end]. The clock is injectable for deterministic tests.
 Sessions are in memory and bounded (oldest evicted), adequate for a single-process prototype.
+A subclass may persist them elsewhere: callers invoke :meth:`PlaybackManager.save` after
+changing a session (a no-op here, where the session object itself is the stored state).
 """
 
 from __future__ import annotations
@@ -49,6 +51,9 @@ class PlaybackManager:
 
     def delete(self, session_id: str) -> bool:
         return self.sessions.pop(session_id, None) is not None
+
+    def save(self, session: PlaybackSession) -> None:
+        """Persist a changed session (in memory: nothing to do)."""
 
     def current_time(self, s: PlaybackSession) -> float:
         if not s.playing:
