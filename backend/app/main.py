@@ -20,6 +20,7 @@ from app import __version__
 from app.api.router import api_router
 from app.core.config import Settings, TaskMode, get_settings
 from app.core.errors import REQUEST_ID_HEADER, register_exception_handlers
+from app.core.frontend import mount_frontend
 from app.core.logging import configure_logging
 from app.core.security import AccessGuard
 from app.database.session import Database
@@ -112,6 +113,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     register_exception_handlers(app)
     app.include_router(api_router, prefix=settings.api_v1_prefix)
+    if settings.frontend_dist:  # local desktop use (Tkinter launcher); registered after the API
+        mount_frontend(app, settings.frontend_dist, settings.api_v1_prefix)
     return app
 
 

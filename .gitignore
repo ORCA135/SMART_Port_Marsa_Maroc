@@ -57,3 +57,5 @@ pgdata/
 *.pem
 *.key
 *.p12
+.vercel
+.env*

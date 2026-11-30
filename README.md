@@ -30,6 +30,23 @@ KPI engine → scenario comparison → React dashboard → human decision.`
 
 ## Quick start
 
+### Desktop launcher (Windows, recommended for demonstrations)
+
+Double-click **`Smart Port Digital Twin.bat`** in the project folder. A small Tkinter window
+opens. Click **Start** and the platform opens in your browser at `http://127.0.0.1:8765`.
+
+* It applies the database migrations, then runs one local server that serves both the API and
+  the built interface (`FRONTEND_DIST`). Everything stays on this computer (`127.0.0.1`).
+* It uses the project's own configuration (`.env`; by default the SQLite file `data/dev.db`).
+* Buttons: **Start**, **Stop**, **Open in browser**, **Build interface** (runs `npm run build`;
+  only needed after a frontend change), **Load demo data** (`scripts/demo.py`).
+* If port 8765 is busy, the next free port is used. Closing the window stops the server.
+* Requirements: the `.venv` from [Local development](#local-development-windows-powershell);
+  Node.js only to (re)build the interface.
+* Headless self-test: `.venv\Scripts\python.exe launcher\smart_port_launcher.py --check`.
+
+### Docker
+
 ```bash
 cp .env.example .env                 # set POSTGRES_PASSWORD
 docker compose up --build -d         # http://localhost:8080

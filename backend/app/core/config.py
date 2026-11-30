@@ -62,6 +62,10 @@ class Settings(BaseSettings):
         "data/models", description="Directory of trained ML artefacts (joblib + reports)"
     )
 
+    frontend_dist: str | None = Field(
+        None, description="Serve this Vite build (index.html) from the API too (local launcher)"
+    )
+
     task_mode: TaskMode = TaskMode.SYNC
     redis_url: str = "redis://localhost:6379/0"
 
