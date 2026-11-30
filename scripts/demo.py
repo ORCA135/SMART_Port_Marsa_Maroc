@@ -1,9 +1,8 @@
 """Reproducible demonstration: builds a complete, labelled-synthetic demo through the public API.
 
-Usage (API running, e.g. `docker compose up` or uvicorn):
+Usage (API running, e.g. uvicorn or the desktop launcher):
     python scripts/demo.py                        # http://127.0.0.1:8000/api/v1
     python scripts/demo.py --api URL --reset      # delete the demo datasets first and rebuild
-    docker compose exec backend python scripts/demo.py
 
 Against a deployment with write protection (production), give the operator token through the
 environment variable SMARTPORT_ADMIN_TOKEN or type it at the hidden prompt of --ask-token. It is

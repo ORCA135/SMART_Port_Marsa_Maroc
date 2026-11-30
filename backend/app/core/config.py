@@ -41,7 +41,7 @@ class TaskMode(StrEnum):
 class ModelStorage(StrEnum):
     """Where trained-model files are kept."""
 
-    FILESYSTEM = "filesystem"  # MODELS_DIR (local, Docker, Render persistent disk)
+    FILESYSTEM = "filesystem"  # MODELS_DIR (local development, desktop launcher)
     DATABASE = "database"  # table ml_artifacts (serverless: no persistent filesystem)
 
 
@@ -122,7 +122,7 @@ class Settings(BaseSettings):
     rate_limit_reads_per_minute: int = Field(600, ge=1, description="Per client IP")
     rate_limit_enabled: bool | None = Field(None, description="Default: on in production")
     trusted_proxy_hops: int = Field(
-        0, ge=0, le=5, description="Load-balancer hops that append to X-Forwarded-For (Render: 1)"
+        0, ge=0, le=5, description="Load-balancer hops that append to X-Forwarded-For (Vercel: 1)"
     )
 
     @field_validator("cors_origins", mode="before")
@@ -137,7 +137,7 @@ class Settings(BaseSettings):
     def _normalise_database_url(cls, value: str) -> str:
         """Accept the URL form that hosting platforms provide.
 
-        Render, Railway and Heroku give ``postgres://`` or ``postgresql://``. SQLAlchemy maps
+        Neon and most hosting platforms give ``postgres://`` or ``postgresql://``. SQLAlchemy maps
         both to psycopg2, which is not installed; this project uses psycopg 3.
         """
         for prefix in ("postgres://", "postgresql://"):

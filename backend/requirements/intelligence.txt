@@ -5,7 +5,7 @@ numpy==2.5.5
 pandas==3.1.1
 scikit-learn==1.9.1
 xgboost==3.4.1; sys_platform != "linux"
-# Linux (Docker, Render, Vercel): the official CPU-only build of the same release, same
+# Linux (Vercel): the official CPU-only build of the same release, same
 # `xgboost` module. The default Linux wheel also installs ~220 MB of NVIDIA NCCL GPU libraries
 # that are never used without a GPU, and pushes the Vercel function past its 500 MB limit.
 xgboost-cpu==3.4.1; sys_platform == "linux"

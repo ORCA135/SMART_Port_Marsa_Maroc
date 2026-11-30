@@ -32,7 +32,7 @@ A **modular monolith**: one FastAPI application, with domain engines in separate
 
 ```
 frontend/ (React 19, TypeScript, Vite, Tailwind, TanStack Query, Zustand, Recharts, SVG)
-   │  HTTP /api/v1 (same origin through nginx or the Vite proxy)
+   │  HTTP /api/v1 (same origin: Vercel rewrites, or the Vite proxy locally)
 backend/app/ (FastAPI, Pydantic, SQLAlchemy 2, Alembic)
    ├── api/routes ── services ── models (PostgreSQL)
    └── uses
@@ -226,8 +226,10 @@ led to fixing, a plan-execution bug (closure check with mean productivity).
 
 ## 10. Deployment and demonstration (Milestone 9)
 
-* **Docker Compose:** PostgreSQL, backend (migrations at start-up, health check), nginx
-  frontend and Redis, with named volumes ([deployment.md](../deployment.md)).
+* **Production:** one Vercel project serving the React build and the FastAPI API on one
+  origin, with Neon PostgreSQL; writes protected by an operator token, bounded jobs, migrations
+  run as a controlled step ([deployment.md](../deployment.md)).
+* **Local:** a Windows desktop launcher, or uvicorn + Vite on SQLite or PostgreSQL.
 * **Demo:** `scripts/demo.py` builds a reproducible demo through the API in about 80 s
   ([demo.md](../demo.md)): 3 datasets, plans, 45 verified runs, trained models and
   predictions.
@@ -245,8 +247,6 @@ led to fixing, a plan-execution bug (closure check with mean productivity).
 * **Prototype.**
   * No authentication; single-process caches.
   * Jobs run synchronously by default.
-  * The Docker stack was not executed on the development machine (no Docker); its inputs were
-    verified instead.
 
 ## 12. Future work
 
@@ -266,4 +266,4 @@ led to fixing, a plan-execution bug (closure check with mean productivity).
 | Plans | stored with solver status, gap and parameters; parallel CP-SAT is not bit-reproducible, so plans are stored |
 | ML | episode seeds, split specification, data fingerprint, hyper-parameters and metrics in the registry |
 | Experiments | `scripts/experiments/*.py`, with raw results in `docs/experiments/results/` |
-| Environment | pinned Python requirements, `package-lock.json`, Dockerfiles |
+| Environment | pinned Python requirements, `package-lock.json`, `.python-version`, `vercel.json` |

@@ -25,7 +25,3 @@
 /frontend/test-results
 /frontend/playwright-report
 /frontend/e2e
-/frontend/Dockerfile
-/frontend/nginx.conf
-/backend/Dockerfile
-/backend/start-production.sh

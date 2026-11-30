@@ -60,7 +60,7 @@ kept for this prototype. A real queue is future work.
 | Topic | Decision | Justification |
 |-------|----------|---------------|
 | Backend package path | Code lives in `backend/app/` and is imported as `app`. The repository root is an installable project (`pip install -e .`) that also exposes `intelligence` and `analytics`. | Domain engines must live outside `backend/` (per the spec) yet be importable by the API, tests and Alembic without `sys.path` hacks. |
-| Local database | PostgreSQL is the target. SQLite (`sqlite:///./data/dev.db`) is allowed for local development and tests only. | PostgreSQL was not installed on the development machine. The SQLAlchemy models will stay portable, and Alembic uses batch mode on SQLite. Production and Docker always use PostgreSQL. |
+| Local database | PostgreSQL is the target. SQLite (`sqlite:///./data/dev.db`) is allowed for local development and tests only. | PostgreSQL was not installed on the development machine. The SQLAlchemy models will stay portable, and Alembic uses batch mode on SQLite. Production always uses PostgreSQL. |
 | Frontend routing package | `react-router` v8 (the package formerly named `react-router-dom`). | Current stable major. `react-router-dom` is now a re-export shim. |
 | Charts / maps / Gantt libraries (M7) | Recharts for time series; the terminal map (M6) and the Gantt charts are custom SVG. No Plotly. | Recharts covers the line charts with a small API. A dedicated Gantt library would not show the berth-occupation / handling split or the crane identities. Pages are lazy-loaded so the chart library is only downloaded when needed. |
 | HTTP test client | `httpx` plus `httpx2` pinned in dev requirements. | Starlette 1.x's `TestClient` deprecates plain `httpx` in favour of `httpx2`. |
@@ -82,7 +82,7 @@ kept for this prototype. A real queue is future work.
 | Digital twin state (M6) | Replayed from stored simulation events with strict state machines; replay cache and playback sessions in memory per app instance | No live data source exists. In-memory state is enough for a single-process prototype and is documented as such. |
 | Run/result tables (M2) | `scenarios`, `simulation_runs`, `optimization_runs`, `predictions` and `kpi_results` created in M2 | The engines fill all of them since M3–M5, except `scenarios`, which remains reserved and unused (see Replications). |
 | Optimised plan execution (M8) | New simulation strategy `OPTIMIZED`: a stored CP-SAT plan is executed sequence-preserving with earliest start, with planned crane counts and preferred crane identities; the closure check uses the planned occupation | Optimised plans can only be judged fairly under the same disturbances as the dispatching rules (common random numbers). The plan is loaded on the server by `optimization_run_id`, never accepted from the client. See [simulation_model.md](../mathematical_models/simulation_model.md#optimized-strategy). |
-| Docker data volume (M9) | Named volume `appdata` for `/srv/data` instead of the `./data` bind mount | The backend runs as uid 10001; a host bind mount is often not writable for it, which would break model training |
+| Deployment (M9) | One Vercel project (Services: Vite frontend + FastAPI function) with Neon PostgreSQL; trained-model files and twin playback sessions stored in PostgreSQL there (`MODEL_STORAGE`, `TWIN_SESSION_STORE`). The earlier Docker Compose and Render configurations were removed. | Serverless functions have no persistent disk and no shared memory; one origin needs no CORS or build-time API URL. See [production-architecture.md](../deployment/production-architecture.md). |
 | End-to-end tests (M8) | Playwright drives the locally installed Microsoft Edge (`channel: msedge`) | No browser download is needed. Use `PW_CHANNEL=chrome` or `chromium` elsewhere. |
 
 ## Toolchain versions verified (Milestone 1)
@@ -93,4 +93,4 @@ Node 24.16 · React 19.3 · TypeScript 7.0 · Vite 8.4 · Tailwind CSS 4.3 · Ta
 Zustand 5.1 · Vitest 5.1.
 
 All Python wheels (including OR-Tools and XGBoost) were installed and imported successfully on
-Python 3.14/Windows. The Docker image uses `python:3.14-slim` to match.
+Python 3.14/Windows. The Vercel function also runs Python 3.14 (`.python-version`).

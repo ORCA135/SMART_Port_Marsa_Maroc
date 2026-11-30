@@ -1,5 +1,5 @@
 // Starts a throw-away backend for the end-to-end tests: fresh SQLite database, migrations
-// applied with the same command as the Docker image, then uvicorn on port 8001.
+// applied with `alembic upgrade head`, then uvicorn on port 8001.
 import { spawn, spawnSync } from "node:child_process";
 import { existsSync, rmSync } from "node:fs";
 import { join, resolve } from "node:path";

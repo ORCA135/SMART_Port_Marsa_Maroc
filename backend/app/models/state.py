@@ -5,7 +5,7 @@ files (``MODELS_DIR``) and Digital Twin playback sessions (process memory). On a
 every request may reach a different, short-lived instance with a read-only, ephemeral
 filesystem (Vercel Functions), neither survives. With ``MODEL_STORAGE=database`` and
 ``TWIN_SESSION_STORE=database`` they are kept in these two tables instead; the default
-(filesystem / memory) keeps the local and Docker behaviour unchanged.
+(filesystem / memory) keeps the local behaviour unchanged.
 """
 
 from __future__ import annotations

@@ -4,7 +4,7 @@
                            so dashboards can display a degraded state.
 * ``GET /health/live``   — liveness: process is up, no dependency checks.
 * ``GET /health/ready``  — readiness: HTTP 503 when the database is unreachable
-                           (used by Docker / orchestrator health checks).
+                           (used by load balancer / orchestrator health checks).
 """
 
 from __future__ import annotations
