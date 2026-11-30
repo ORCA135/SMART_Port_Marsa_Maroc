@@ -1,5 +1,8 @@
 # Deployment guide (Render)
 
+> **Vercel:** the single-project Vercel deployment (frontend + FastAPI + Neon PostgreSQL on one
+> origin) is described in [vercel.md](vercel.md). This guide covers the Render deployment.
+
 Prepared, **not yet executed**. These steps create paid cloud resources (about $32 per month,
 see [production-architecture.md](production-architecture.md#5-expected-cost-indicative-november-2026)).
 Nothing here touches a local database: the local SQLite file, the private test cluster and any

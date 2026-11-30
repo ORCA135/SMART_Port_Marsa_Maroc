@@ -105,7 +105,9 @@ def backend(request: pytest.FixtureRequest, tmp_path: Path) -> Iterator[Settings
         url = request.getfixturevalue("pg_migrated")
         engine = create_engine(url)
         with engine.begin() as conn:
-            conn.execute(text("TRUNCATE datasets, ml_models RESTART IDENTITY CASCADE"))
+            conn.execute(
+                text("TRUNCATE datasets, ml_models, ml_artifacts RESTART IDENTITY CASCADE")
+            )
         engine.dispose()
         yield _settings(url, tmp_path / "models")
 

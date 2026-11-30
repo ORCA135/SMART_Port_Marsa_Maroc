@@ -38,6 +38,20 @@ class TaskMode(StrEnum):
     CELERY = "celery"  # reserved: no worker implemented; jobs run in-process, /health pings Redis
 
 
+class ModelStorage(StrEnum):
+    """Where trained-model files are kept."""
+
+    FILESYSTEM = "filesystem"  # MODELS_DIR (local, Docker, Render persistent disk)
+    DATABASE = "database"  # table ml_artifacts (serverless: no persistent filesystem)
+
+
+class TwinSessionStore(StrEnum):
+    """Where Digital Twin playback sessions are kept."""
+
+    MEMORY = "memory"  # process memory (one long-lived server process)
+    DATABASE = "database"  # table twin_playback_sessions (any instance can serve a session)
+
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_file=".env",
@@ -57,10 +71,24 @@ class Settings(BaseSettings):
 
     database_url: str = "sqlite:///./data/dev.db"
     db_echo: bool = False
+    # Connection pool (PostgreSQL only). Defaults suit one long-lived server; on serverless
+    # functions use a small pool: many instances may run at once (docs/deployment/vercel.md).
+    db_pool_size: int = Field(5, ge=1, le=50)
+    db_max_overflow: int = Field(10, ge=0, le=100)
+    db_pool_recycle_s: int = Field(-1, ge=-1, description="Recycle connections older than this")
+    db_connect_timeout_s: int = Field(3, ge=1, le=60)
+    db_prepared_statements: bool = Field(
+        True, description="psycopg server-side prepared statements; false behind PgBouncer"
+    )
 
     models_dir: str = Field(
         "data/models", description="Directory of trained ML artefacts (joblib + reports)"
     )
+
+    model_storage: ModelStorage = ModelStorage.FILESYSTEM
+    twin_session_store: TwinSessionStore = TwinSessionStore.MEMORY
+    #: set to "1" by the Vercel runtime itself (read-only, ephemeral filesystem)
+    vercel: bool = False
 
     frontend_dist: str | None = Field(
         None, description="Serve this Vite build (index.html) from the API too (local launcher)"
@@ -120,7 +148,11 @@ class Settings(BaseSettings):
     @field_validator("admin_token", "admin_token_previous", mode="before")
     @classmethod
     def _blank_token_is_none(cls, value: object) -> object:
-        return None if isinstance(value, str) and not value.strip() else value
+        # Surrounding whitespace is never part of a token: it comes from pasting or piping the
+        # value (a trailing newline). Presented tokens are stripped the same way (bearer_token).
+        if isinstance(value, str):
+            return value.strip() or None
+        return value
 
     @model_validator(mode="after")
     def _production_guards(self) -> Settings:
@@ -143,6 +175,12 @@ class Settings(BaseSettings):
                     problems.append(f"{name} must be at least {MIN_ADMIN_TOKEN_LENGTH} characters")
         if self.app_debug:
             problems.append("APP_DEBUG must be false in production")
+        if self.vercel:
+            # Serverless: files and process memory do not survive between invocations.
+            if self.model_storage is not ModelStorage.DATABASE:
+                problems.append("MODEL_STORAGE must be 'database' on Vercel")
+            if self.twin_session_store is not TwinSessionStore.DATABASE:
+                problems.append("TWIN_SESSION_STORE must be 'database' on Vercel")
         if problems:
             # Only names and rules are reported, never a value.
             raise UnsafeConfigurationError(

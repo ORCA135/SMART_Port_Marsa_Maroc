@@ -22,9 +22,19 @@ def build_engine(settings: Settings) -> Engine:
             Path(url.database).parent.mkdir(parents=True, exist_ok=True)
         kwargs["connect_args"] = {"check_same_thread": False}
     else:
-        kwargs.update(pool_pre_ping=True, pool_size=5, max_overflow=10)
+        kwargs.update(
+            pool_pre_ping=True,  # also revives connections closed by a scaled-to-zero server
+            pool_size=settings.db_pool_size,
+            max_overflow=settings.db_max_overflow,
+            pool_recycle=settings.db_pool_recycle_s,
+        )
         # Fail fast instead of hanging when PostgreSQL is unreachable.
-        kwargs["connect_args"] = {"connect_timeout": 3}
+        connect_args: dict = {"connect_timeout": settings.db_connect_timeout_s}
+        if not settings.db_prepared_statements:
+            # Transaction-mode poolers (PgBouncer, Neon's "-pooler" endpoint) may hand each
+            # transaction a different server connection: do not prepare statements.
+            connect_args["prepare_threshold"] = None
+        kwargs["connect_args"] = connect_args
 
     engine = create_engine(url, **kwargs)
 

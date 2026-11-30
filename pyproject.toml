@@ -9,8 +9,13 @@ description = "Smart Port Digital Twin & Intelligent Congestion Management Platf
 requires-python = ">=3.12"
 readme = "README.md"
 
-# Runtime dependencies are pinned in backend/requirements/*.txt
-# (installed explicitly) so Docker and local installs are identical.
+# Runtime dependencies are pinned in backend/requirements/*.txt (single source of truth, used
+# directly by Docker and local installs). They are also exposed as this project's dependencies
+# so that tools reading pyproject.toml (Vercel's Python builder, uv) install the same pins.
+dynamic = ["dependencies"]
+
+[tool.setuptools.dynamic]
+dependencies = { file = ["backend/requirements/base.txt", "backend/requirements/intelligence.txt"] }
 
 [tool.setuptools.packages.find]
 # The backend package lives in backend/app but is imported as `app`.

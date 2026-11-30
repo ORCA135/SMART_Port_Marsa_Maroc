@@ -33,6 +33,21 @@ the defaults marked *prod default*, and the API refuses to start on an unsafe co
 | `API_V1_PREFIX` | no | `/api/v1` | `/api/v1` | API path prefix |
 | `PORT` | no | 8000 (Dockerfile) | set by Render | Port uvicorn listens on (`start-production.sh`) |
 
+### Serverless (Vercel) settings
+
+Defaults keep the local / Docker / Render behaviour. Values for Vercel are in
+[vercel.md](vercel.md#environment-variables-names-only-values-live-in-vercel).
+
+| Variable | Secret | Default | Meaning |
+|---|---|---|---|
+| `MODEL_STORAGE` | no | `filesystem` | `database`: trained model files in table `ml_artifacts` instead of `MODELS_DIR` |
+| `TWIN_SESSION_STORE` | no | `memory` | `database`: Digital Twin playback sessions in `twin_playback_sessions` |
+| `VERCEL` | no | unset (set to `1` by Vercel) | with `APP_ENV=production`, both settings above must be `database` |
+| `DB_POOL_SIZE` / `DB_MAX_OVERFLOW` | no | `5` / `10` | SQLAlchemy pool per process (PostgreSQL) |
+| `DB_POOL_RECYCLE_S` | no | `-1` (never) | recycle older connections |
+| `DB_CONNECT_TIMEOUT_S` | no | `3` | PostgreSQL connect timeout |
+| `DB_PREPARED_STATEMENTS` | no | `true` | `false` behind a transaction pooler (PgBouncer, Neon pooled URL) |
+
 Only used by the development `docker-compose.yml`: `POSTGRES_USER`, `POSTGRES_PASSWORD`,
 `POSTGRES_DB`, `POSTGRES_HOST_PORT`, `REDIS_HOST_PORT`.
 

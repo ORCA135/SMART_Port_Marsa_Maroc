@@ -11,6 +11,7 @@ from app.models.runs import (
     SimulationEvent,
     SimulationRun,
 )
+from app.models.state import MLArtifact, TwinPlaybackSession
 from app.models.terminal import Berth, Crane, Vessel, VesselVisit, YardZone
 
 __all__ = [
@@ -20,6 +21,7 @@ __all__ = [
     "CraneAssignment",
     "Dataset",
     "KPIResult",
+    "MLArtifact",
     "MLModel",
     "MaintenanceEvent",
     "OptimizationRun",
@@ -27,6 +29,7 @@ __all__ = [
     "Scenario",
     "SimulationEvent",
     "SimulationRun",
+    "TwinPlaybackSession",
     "Vessel",
     "VesselVisit",
     "YardEvent",

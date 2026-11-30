@@ -18,13 +18,14 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app import __version__
 from app.api.router import api_router
-from app.core.config import Settings, TaskMode, get_settings
+from app.core.config import Settings, TaskMode, TwinSessionStore, get_settings
 from app.core.errors import REQUEST_ID_HEADER, register_exception_handlers
 from app.core.frontend import mount_frontend
 from app.core.logging import configure_logging
 from app.core.security import AccessGuard
 from app.database.session import Database
 from app.services.digital_twin_service import TwinCache
+from app.services.playback_store import DatabasePlaybackManager
 from intelligence.digital_twin.synchronization.playback import PlaybackManager
 
 logger = logging.getLogger("app")
@@ -37,10 +38,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         logger.info(
-            "startup env=%s db_backend=%s task_mode=%s",
+            "startup env=%s db_backend=%s task_mode=%s model_storage=%s twin_sessions=%s",
             settings.app_env.value,
             settings.database_backend,
             settings.task_mode.value,
+            settings.model_storage.value,
+            settings.twin_session_store.value,
         )
         logger.info(
             "security write_protection=%s rate_limits=%s docs=%s solver_cap_s=%s episodes_cap=%s",
@@ -77,7 +80,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = settings
     app.state.database = Database(settings)
     app.state.twin_cache = TwinCache()  # per-instance replay cache (in memory)
-    app.state.playback = PlaybackManager()  # per-instance playback sessions (in memory)
+    if settings.twin_session_store is TwinSessionStore.DATABASE:  # shared by every instance
+        app.state.playback = DatabasePlaybackManager(app.state.database.session_factory)
+    else:
+        app.state.playback = PlaybackManager()  # per-instance playback sessions (in memory)
 
     # Write protection and rate limits. Registered before CORS, so CORS wraps it: a refused
     # request still carries the CORS headers and the browser can read the explanation.

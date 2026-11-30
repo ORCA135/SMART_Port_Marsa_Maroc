@@ -75,6 +75,28 @@ def test_unsafe_production_configuration_is_refused(override: dict, message: str
     assert TOKEN not in text and "u:p@" not in text and "input_value" not in text
 
 
+def test_vercel_requires_shared_state_in_the_database() -> None:
+    """Vercel Functions have no persistent filesystem and no shared process memory."""
+    with pytest.raises(UnsafeConfigurationError, match="MODEL_STORAGE") as exc:
+        prod(vercel=True)
+    assert "TWIN_SESSION_STORE" in str(exc.value)
+    ok = prod(vercel=True, model_storage="database", twin_session_store="database")
+    assert ok.model_storage.value == "database" and ok.twin_session_store.value == "database"
+    # locally and in Docker the defaults stay filesystem + memory
+    assert make().model_storage.value == "filesystem"
+    assert make().twin_session_store.value == "memory"
+
+
+def test_serverless_pool_settings_reach_the_engine() -> None:
+    from app.database.session import build_engine
+
+    engine = build_engine(prod(db_pool_size=2, db_max_overflow=3, db_prepared_statements=False))
+    try:
+        assert engine.pool.size() == 2 and engine.pool._max_overflow == 3
+    finally:
+        engine.dispose()
+
+
 def test_refusal_does_not_leak_even_partial_secrets() -> None:
     with pytest.raises(UnsafeConfigurationError) as exc:
         prod(cors_origins="*", admin_token_previous="s3cr3t-previous")
@@ -87,6 +109,8 @@ def test_tokens_are_secret_and_rotation_accepts_both() -> None:
     assert token_matches(s, TOKEN) and token_matches(s, "o" * 40)
     assert not token_matches(s, "x" * 40) and not token_matches(s, "")
     assert make(admin_token="   ").admin_token is None
+    # a token stored with a trailing newline (piped into a secret store) still matches
+    assert token_matches(prod(admin_token=TOKEN + "\r\n"), TOKEN)
 
 
 def test_sliding_window_limiter() -> None:
