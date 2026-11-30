@@ -17,7 +17,7 @@
       "functions": {
         "vercel_app.py": {
           "maxDuration": 300,
-          "excludeFiles": "{frontend/**,tests/**,docs/**,data/**,launcher/**,scripts/**,**/__pycache__/**,*.egg-info/**,first_step.py,docker-compose.yml,render.yaml}"
+          "excludeFiles": "{frontend/**,tests/**,docs/**,data/**,launcher/**,scripts/**,**/__pycache__/**,*.egg-info/**}"
         }
       }
     }

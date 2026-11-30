@@ -62,7 +62,5 @@ cluster on port 54329.
 
 ## Not covered
 
-* The Docker stack itself was not started: Docker is unavailable on the development machine.
-  See [deployment.md](deployment.md#verification-status).
 * No load or concurrency tests. Latency was measured with sequential requests only.
 * Visual regression is checked by screenshots during development, not automated.

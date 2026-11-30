@@ -24,12 +24,14 @@ through environment variables; it is not a database hosted by Vercel itself.
 | `vercel.json` | services, public rewrites, security headers, region `fra1`, function `maxDuration` 300 s |
 | `vercel_app.py` | Vercel entrypoint: puts `backend/` on `sys.path`, exposes `app.main:app` (unchanged app) |
 | `pyproject.toml` | dependencies (dynamic, read from `backend/requirements/base.txt` + `intelligence.txt`) |
-| `.python-version` | Python 3.14 (same as the Docker image) |
+| `.python-version` | Python 3.14 (same as local development) |
 | `.vercelignore` | allowlist of uploaded files: never `.env*`, `data/` (SQLite, models), venvs, `node_modules` |
 | `scripts/vercel_db.py` | `counts`, `migrate` (Alembic), `import-sqlite` (verified SQLite → PostgreSQL copy) |
 
-Local development, Docker (`docker-compose.yml`) and Render (`render.yaml`) are unchanged and
-keep their defaults (SQLite or their own PostgreSQL, model files on disk, in-memory sessions).
+Local development and the desktop launcher keep their defaults (SQLite or a local PostgreSQL,
+model files on disk, in-memory sessions). Architecture and security model:
+[production-architecture.md](production-architecture.md); migrations, backups and restore:
+[database-migration.md](database-migration.md).
 
 ## Vercel project settings
 
@@ -111,11 +113,43 @@ networks block outgoing 5432 (Neon does not accept PostgreSQL on 443); use anoth
 
 ## Redeploying
 
-* Code change: `vercel deploy` (preview), check it, then `vercel deploy --prod`.
-* New Alembic migration: run step 3 against production **before** deploying code that needs it
-  (migrations here are additive), then deploy.
-* Environment variable change: takes effect on the next deployment (`vercel deploy --prod`).
-* Rollback: `vercel rollback` (the schema is not rolled back; keep migrations additive).
+The project is connected to the GitHub repository; `master` is the production branch.
+
+* Code change: work on a branch and open a pull request. Each push builds a preview (frontend
+  only: previews have no database, see above). **Merging into `master` deploys production.**
+* New Alembic migration: run step 3 against production **before** merging code that needs it
+  (migrations here are additive), then merge.
+* Environment variable change: takes effect on the next deployment (`vercel deploy --prod`, or
+  Redeploy in the dashboard).
+* Rollback: `vercel rollback` or *Instant Rollback* in the dashboard (the schema is not rolled
+  back; keep migrations additive).
+
+## Rotating the admin token (no lock-out)
+
+1. Generate a new value locally:
+   `.\.venv\Scripts\python.exe -c "import secrets; print(secrets.token_urlsafe(32))"`
+   and store it in a password manager.
+2. In Vercel (Settings → Environment Variables, Production):
+   * set `ADMIN_TOKEN_PREVIOUS` to the **current** token (sensitive);
+   * replace `ADMIN_TOKEN` with the **new** token (sensitive);
+   * redeploy production.
+3. Sign in with the new token. The old token still works during the transition.
+4. Once nobody uses the old token, delete `ADMIN_TOKEN_PREVIOUS` and redeploy.
+
+If a token leaks, skip the transition: replace `ADMIN_TOKEN` immediately, without setting
+`ADMIN_TOKEN_PREVIOUS`, and redeploy. Browsers holding the old token get 403 on their next
+write and forget it. When adding a value from a shell, make sure no trailing newline is stored
+(surrounding whitespace is ignored by the app, but not by other tools).
+
+## Operations
+
+* **Logs:** Vercel dashboard → project → Logs (short retention on Hobby). There is one line
+  per request: method, path, status, duration and request id. Tokens and bodies are never
+  logged. Use the request id shown in an error banner to find the matching line.
+* **Health:** `/api/v1/health/ready` (503 while the database is unreachable);
+  `/api/v1/health` gives the full report.
+* **Database usage:** Vercel → Storage → `smartport-db` (Neon Free: 1 GB storage, 100
+  compute-unit hours per month).
 
 ## Verification checklist
 

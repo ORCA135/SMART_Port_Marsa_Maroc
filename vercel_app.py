@@ -3,7 +3,7 @@
 The application itself is unchanged: ``backend/app/main.py`` (imported as ``app``) plus the
 domain packages ``intelligence`` and ``analytics`` at the repository root. This module only
 puts ``backend/`` on the import path, the way ``pip install -e .`` (pyproject.toml) does for
-local development and Docker, and exposes the ASGI application. See docs/deployment/vercel.md.
+local development, and exposes the ASGI application. See docs/deployment/vercel.md.
 """
 
 from __future__ import annotations

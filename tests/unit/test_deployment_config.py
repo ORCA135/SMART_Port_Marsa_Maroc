@@ -21,7 +21,7 @@ def prod(**kw) -> Settings:
     base = {
         "app_env": Environment.PRODUCTION,
         "database_url": PG,
-        "cors_origins": "https://smartport-web.onrender.com",
+        "cors_origins": "https://smartport.example.com",
         "admin_token": TOKEN,
     }
     return make(**{**base, **kw})
@@ -82,7 +82,7 @@ def test_vercel_requires_shared_state_in_the_database() -> None:
     assert "TWIN_SESSION_STORE" in str(exc.value)
     ok = prod(vercel=True, model_storage="database", twin_session_store="database")
     assert ok.model_storage.value == "database" and ok.twin_session_store.value == "database"
-    # locally and in Docker the defaults stay filesystem + memory
+    # locally the defaults stay filesystem + memory
     assert make().model_storage.value == "filesystem"
     assert make().twin_session_store.value == "memory"
 

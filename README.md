@@ -18,7 +18,7 @@ KPI engine → scenario comparison → React dashboard → human decision.`
 | # | Milestone | Status |
 |---|-----------|--------|
 | 0 | Repository inspection, architecture & risks | Done |
-| 1 | Skeleton, dependencies, Docker Compose, env config, React shell, FastAPI health endpoint | **Done (tested)** |
+| 1 | Skeleton, dependencies, env config, React shell, FastAPI health endpoint | **Done (tested)** |
 | 2 | Database models, migrations, synthetic data generator, validation, CRUD APIs | **Done (tested on SQLite + PostgreSQL 16)** |
 | 3 | SimPy terminal model, event log, KPI engine | **Done (tested on SQLite + PostgreSQL 16)** |
 | 4 | FIFO / priority baselines, BAP & QCAP with CP-SAT | **Done (tested on SQLite + PostgreSQL 16)** |
@@ -26,7 +26,7 @@ KPI engine → scenario comparison → React dashboard → human decision.`
 | 6 | Digital-twin state manager, 2D terminal view | **Done (tested on SQLite + PostgreSQL 16)** |
 | 7 | Full React pages (CRUD, Gantt, scenario lab, analytics, predictions, configuration) | **Done (tested; live-checked on PostgreSQL 16)** |
 | 8 | Integration (plan execution in the simulation), strategy comparison, end-to-end tests, performance | **Done (tested on SQLite + PostgreSQL 16; E2E in Edge)** |
-| 9 | Docker deployment, reproducible demo, PFE technical documentation | **Done** (Docker stack not executed: Docker unavailable here, inputs verified; see [deployment](docs/deployment.md#verification-status)) |
+| 9 | Deployment, reproducible demo, PFE technical documentation | **Done** (deployed on Vercel with Neon PostgreSQL; see [deployment](docs/deployment.md)) |
 
 ## Quick start
 
@@ -45,15 +45,15 @@ opens. Click **Start** and the platform opens in your browser at `http://127.0.0
   Node.js only to (re)build the interface.
 * Headless self-test: `.venv\Scripts\python.exe launcher\smart_port_launcher.py --check`.
 
-### Docker
+### Online
 
-```bash
-cp .env.example .env                 # set POSTGRES_PASSWORD
-docker compose up --build -d         # http://localhost:8080
-docker compose exec backend python scripts/demo.py   # reproducible demo data (~1–2 min)
-```
+The production deployment is at <https://smart-port-marsa-maroc.vercel.app> (Vercel: React
+frontend and FastAPI on one origin, Neon PostgreSQL). Reads are public; changes need the
+operator token (**Operator sign-in** in the top bar). See [docs/deployment/vercel.md](docs/deployment/vercel.md).
 
-Without Docker, see [Local development](#local-development-windows-powershell), then run
+### Development servers
+
+See [Local development](#local-development-windows-powershell), then run
 `python scripts/demo.py`. A guided walkthrough is in [docs/demo.md](docs/demo.md).
 
 ## Documentation
@@ -65,8 +65,8 @@ Without Docker, see [Local development](#local-development-windows-powershell), 
 | Mathematical models (BAP/QCAP, simulation, KPIs) | [docs/mathematical_models/](docs/mathematical_models/) |
 | Assumptions, generator, ML pipeline | [docs/requirements/](docs/requirements/) |
 | Experiments M2–M8 (with raw results) | [docs/experiments/](docs/experiments/) |
-| Deployment, demo, testing | [deployment.md](docs/deployment.md) (Docker, local), [demo.md](docs/demo.md), [testing.md](docs/testing.md) |
-| Public deployment (Render, prepared, not deployed) | [architecture](docs/deployment/production-architecture.md), [guide](docs/deployment/deployment-guide.md), [environment variables](docs/deployment/environment-variables.md), [database and migrations](docs/deployment/database-migration.md) |
+| Deployment, demo, testing | [deployment.md](docs/deployment.md) (production and local), [demo.md](docs/demo.md), [testing.md](docs/testing.md) |
+| Production (Vercel + Neon, deployed) | [Vercel guide](docs/deployment/vercel.md), [architecture](docs/deployment/production-architecture.md), [environment variables](docs/deployment/environment-variables.md), [database and migrations](docs/deployment/database-migration.md) |
 
 **Main result of Milestone 8** ([m8_strategy_comparison.md](docs/experiments/m8_strategy_comparison.md)):
 
@@ -86,7 +86,7 @@ map, the alert rules and the statistics used.
 ## Repository layout
 
 ```
-backend/            FastAPI app (imported as package `app`), Alembic, Dockerfile, requirements
+backend/            FastAPI app (imported as package `app`), Alembic, requirements
   app/api/          versioned routers (/api/v1) and DI dependencies
   app/core/         settings, logging, error envelope
   app/database/     engine, sessions, declarative base
@@ -107,7 +107,10 @@ frontend/           React + TypeScript + Vite + Tailwind dashboard; e2e/ = Playw
 data/               raw / processed / synthetic / models  (generated artefacts, git-ignored)
 tests/              unit / integration / performance  (pytest)
 docs/               requirements, architecture, mathematical_models, experiments, pfe, deployment, demo, testing
-scripts/            demo.py (reproducible demo), experiments/ (M3–M8), dev-postgres.ps1 (private PostgreSQL cluster)
+scripts/            demo.py (reproducible demo), experiments/ (M3–M8), dev-postgres.ps1 (private PostgreSQL cluster),
+                    vercel_db.py (production migrations and data import)
+launcher/           Windows desktop launcher (started by `Smart Port Digital Twin.bat` at the root)
+vercel.json         Vercel services (web + api), rewrites, headers; vercel_app.py = API entrypoint
 ```
 
 Key documents: [data model](docs/architecture/data_model.md) ·
@@ -132,9 +135,8 @@ the documented deviations from the initial specification.
 |------|--------------|------------|
 | Python | 3.14 (≥ 3.12 supported) | backend, engines, tests |
 | Node.js | ≥ 22.22 (24 used) | frontend |
-| PostgreSQL | 16+ (16.14 tested; 17 in Docker) | target database (optional locally: see SQLite fallback) |
+| PostgreSQL | 16+ (16.14 and 17.9 tested; Neon in production) | target database (optional locally: see SQLite fallback) |
 | Redis | 8 | optional; only health-checked in the reserved `TASK_MODE=celery` (no worker yet) |
-| Docker + Compose | recent | full-stack containers (optional) |
 
 ## Local development (Windows PowerShell)
 
@@ -155,7 +157,7 @@ alembic -c backend/alembic.ini upgrade head
 uvicorn app.main:app --reload --port 8000
 ```
 
-#### Local PostgreSQL without Docker
+#### Local PostgreSQL
 
 If any PostgreSQL binaries are installed (they only need to provide `initdb`, `pg_ctl` and
 `createdb`), create a private cluster in `data/postgres` on port 54329. Existing clusters
@@ -296,24 +298,6 @@ npm run test:e2e       # Playwright, installed Microsoft Edge; starts its own ba
 ```
 
 Test strategy and current results: [docs/testing.md](docs/testing.md).
-
-## Docker Compose (full stack)
-
-```bash
-cp .env.example .env   # set POSTGRES_PASSWORD
-docker compose up --build
-```
-
-| Service | URL |
-|---------|-----|
-| Frontend (nginx) | http://localhost:8080 |
-| Backend API | http://localhost:8000/api/v1/docs |
-| PostgreSQL | localhost:5432 |
-| Redis | localhost:6379 |
-
-The backend container applies Alembic migrations on start-up and reports healthy only when
-`/api/v1/health/ready` returns 200 (database reachable). Volumes, operations, backup and the
-verification status are described in [docs/deployment.md](docs/deployment.md).
 
 ## Configuration
 

@@ -10,7 +10,7 @@ requires-python = ">=3.12"
 readme = "README.md"
 
 # Runtime dependencies are pinned in backend/requirements/*.txt (single source of truth, used
-# directly by Docker and local installs). They are also exposed as this project's dependencies
+# directly by local installs). They are also exposed as this project's dependencies
 # so that tools reading pyproject.toml (Vercel's Python builder, uv) install the same pins.
 dynamic = ["dependencies"]
 

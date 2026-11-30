@@ -1,2 +1,0 @@
-# Shell scripts run inside Linux containers: always LF, whatever the local checkout setting.
-*.sh text eol=lf

@@ -2,10 +2,10 @@
 
 ## Build the demo data
 
-With the API running (`docker compose up`, or uvicorn locally):
+With the API running (uvicorn or the desktop launcher):
 
 ```bash
-python scripts/demo.py                    # or: docker compose exec backend python scripts/demo.py
+python scripts/demo.py
 python scripts/demo.py --reset            # delete the demo datasets first, then rebuild
 ```
 
